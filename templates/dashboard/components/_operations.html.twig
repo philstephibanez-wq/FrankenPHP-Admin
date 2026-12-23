@@ -1,0 +1,33 @@
+<section class="section" id="logs" {% if oob|default(false) %}hx-swap-oob="outerHTML"{% endif %}>
+    <h2>Journal des opérations</h2>
+    <div class="panel">
+        {% if operations is not empty %}
+            <div class="table-wrap">
+                <table class="operations-table">
+                    <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Site</th>
+                        <th>Configuration précédente</th>
+                        <th>Configuration demandée</th>
+                        <th>Résultat</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for operation in operations %}
+                        <tr>
+                            <td>{{ operation.timestamp ?? '—' }}</td>
+                            <td>{{ operation.site_id ?? '—' }}</td>
+                            <td>{{ operation.previous_state ?? '—' }}</td>
+                            <td>{{ operation.requested_state ?? '—' }}</td>
+                            <td>{{ operation.result ?? '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="muted">Aucune opération enregistrée.</div>
+        {% endif %}
+    </div>
+</section>

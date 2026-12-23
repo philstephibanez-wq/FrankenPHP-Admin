@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}FrankenPHP Admin{% endblock %}</title>
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #10141d;
+            --sidebar: #151b27;
+            --panel: #1b2432;
+            --border: #2c394b;
+            --text: #edf2f8;
+            --muted: #91a0b4;
+            --blue: #5798ef;
+            --green: #39c98a;
+            --red: #ef7373;
+            --orange: #e9ae55;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, sans-serif; }
+        a { color: inherit; text-decoration: none; }
+        .shell { display: flex; min-height: 100vh; }
+        .sidebar { width: 245px; flex: 0 0 245px; background: var(--sidebar); border-right: 1px solid var(--border); padding: 26px 16px; }
+        .brand { font-size: 19px; font-weight: 750; padding: 0 12px 30px; }
+        .brand span { color: var(--blue); }
+        .nav-label { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; padding: 16px 12px 8px; text-transform: uppercase; }
+        .nav a { display: block; padding: 11px 12px; margin: 3px 0; border-radius: 7px; color: #b7c3d2; }
+        .nav a:hover, .nav a.active { background: #25334a; color: white; }
+        .sidebar-footer { margin: 35px 12px 0; color: var(--muted); font-size: 12px; }
+        main { flex: 1; min-width: 0; padding: 34px 42px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 30px; }
+        h1 { font-size: 26px; margin: 0; }
+        h2 { font-size: 17px; margin: 0 0 18px; }
+        h3 { font-size: 15px; margin: 0; }
+        .subtitle { color: var(--muted); margin-top: 5px; }
+        .section { margin: 35px 0; scroll-margin-top: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 21px; }
+        .metric { font-size: 30px; font-weight: 750; margin-top: 8px; }
+        .muted { color: var(--muted); }
+        .site-list { display: grid; gap: 13px; }
+        .site { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .site-info { min-width: 0; }
+        .site-name { font-size: 15px; font-weight: 700; }
+        .site-meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; margin-top: 5px; }
+        .site-state { text-align: right; white-space: nowrap; display: grid; justify-items: end; gap: 4px; }
+        .state { display: inline-block; border-radius: 20px; padding: 5px 11px; font-size: 11px; font-weight: 750; }
+        .state-on { background: #153d32; color: var(--green); }
+        .state-off { background: #482929; color: var(--red); }
+        .state-maintenance { background: #49391e; color: var(--orange); }
+        .state-neutral { background: #293444; color: #b7c3d2; }
+        .protected { color: var(--muted); font-size: 11px; margin-top: 6px; }
+        .site-actions-group { display: grid; gap: 8px; margin-left: auto; }
+        .site-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+        .site-actions button { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); background: #25334a; font-weight: 700; cursor: pointer; }
+        .site-actions button:disabled { opacity: .4; cursor: not-allowed; }
+        .site-actions .action-on { border-color: var(--green); }
+        .site-actions .action-off { border-color: var(--red); }
+        .site-actions .action-maintenance { border-color: var(--orange); }
+        /* DEMO_OPEN_BUTTON_STYLE */
+        .site-actions .action-open {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: 1px solid var(--blue);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: var(--text);
+            background: #203653;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .site-actions .action-open:hover { background: #294568; }
+        .site-actions .action-open:focus-visible {
+            outline: 2px solid var(--blue);
+            outline-offset: 3px;
+        }
+
+        .notice-success { border-color: var(--green); background: #153d32; color: var(--green); }
+        .table-wrap { overflow-x: auto; }
+        .operations-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .operations-table th, .operations-table td { padding: 11px 9px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        .operations-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+        .status-line { display: flex; justify-content: space-between; gap: 15px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .status-line:last-child { border-bottom: 0; }
+        .ok { color: var(--green); }
+        .ko { color: var(--red); }
+        .notice { border: 1px solid #66502b; background: #302719; color: #e9c78e; padding: 13px 16px; border-radius: 8px; margin-top: 18px; }
+        .footer { border-top: 1px solid var(--border); margin-top: 45px; padding-top: 18px; color: var(--muted); font-size: 12px; }
+        @media (max-width: 1100px) { .site { flex-wrap: wrap; } .site-actions-group { width: 100%; } .site-actions { justify-content: flex-start; } }
+        @media (max-width: 850px) { .sidebar { width: 190px; flex-basis: 190px; } main { padding: 25px 20px; } .grid { grid-template-columns: 1fr; } }
+        @media (max-width: 600px) { .shell { display: block; } .sidebar { width: 100%; padding: 15px; } .brand { padding-bottom: 12px; } .nav { display: flex; flex-wrap: wrap; } .nav-label, .sidebar-footer { display: none; } .nav a { padding: 8px 10px; } main { padding: 22px 15px; } .site { align-items: flex-start; } }
+            /* SIMPLE_AVAILABILITY_UI_STYLE_V1 */
+        .availability-metrics {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            max-width: 760px;
+        }
+        @media (max-width: 850px) {
+            .availability-metrics { grid-template-columns: 1fr; }
+        }
+        /* HTMX_FRAGMENT_LAYOUT_V1 */
+        .site-actions-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 7px;
+            margin-left: auto;
+        }
+        .site-actions-group .site-actions {
+            justify-content: flex-end;
+            margin-left: auto;
+        }
+        @media (max-width: 600px) {
+            .site-actions-group {
+                align-items: flex-start;
+                margin-left: 0;
+            }
+            .site-actions-group .site-actions { margin-left: 0; }
+        }
+</style>
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">Franken<span>PHP</span> Admin</div>
+        <div class="nav-label">Administration</div>
+        <nav class="nav">
+            <a class="active" href="#overview">▦ &nbsp; Vue d'ensemble</a>
+            <a href="#sites">◈ &nbsp; Gestion des sites</a>
+            <a href="#server">▤ &nbsp; Serveur</a>
+            <a href="#logs">◷ &nbsp; Journal</a>
+        </nav>
+        <div class="sidebar-footer">Console locale<br>Debian · WSL2</div>
+    </aside>
+    <main>{% block body %}{% endblock %}</main>
+</div>
+    <script src="/vendor/htmx/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous" defer></script> <!-- HTMX_LOCAL_ASSET_V1 -->
+</body>
+</html>

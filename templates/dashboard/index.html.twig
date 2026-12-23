@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{# HTMX_TWIG_PARTIALS_V1 #}
+
+{% block title %}Console d'administration — FrankenPHP{% endblock %}
+
+{% block body %}
+<header class="topbar" id="overview">
+    <div>
+        <h1>Vue d'ensemble</h1>
+        <div class="subtitle">Pilotage de l'environnement FrankenPHP</div>
+    </div>
+    <span class="state state-on">CONSOLE LOCALE</span>
+</header>
+
+{% for message in app.flashes('success') %}
+    <div class="notice notice-success">{{ message }}</div>
+{% endfor %}
+{% for message in app.flashes('error') %}
+    <div class="notice">{{ message }}</div>
+{% endfor %}
+
+<section class="section" id="overview-metrics">
+    <!-- SIMPLE_AVAILABILITY_UI_V1 -->
+    <div class="grid availability-metrics">
+        <div class="panel">
+            <div class="muted">Sites ON</div>
+            <div class="metric">{{ counts.ON }}</div>
+            <div class="muted">Sites activés, maintenance comprise</div>
+        </div>
+        <div class="panel">
+            <div class="muted">Sites OFF</div>
+            <div class="metric">{{ counts.OFF }}</div>
+            <div class="muted">Sites désactivés</div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="sites">
+    <h2>Gestion des sites</h2>
+    <div class="site-list">
+        {% for site in sites %}
+            {% include 'dashboard/components/_site_card.html.twig' with {site: site, pending_operation: pending_operations[site.id] ?? null, request_error: null} only %}
+        {% else %}
+            <div class="panel muted">Aucun site enregistré.</div>
+        {% endfor %}
+    </div>
+    <div class="notice">
+        ON/OFF contrôle uniquement la disponibilité. Le mode maintenance est mémorisé indépendamment,
+        y compris lorsque le site est OFF. Au prochain ON, la maintenance enregistrée est restaurée.
+        Une seule opération par site peut être en attente ou en cours.
+    </div>
+</section>
+
+{% include 'dashboard/components/_server_status.html.twig' with {dashboard: dashboard, oob: false} only %}
+
+{% include 'dashboard/components/_operations.html.twig' with {operations: operations, oob: false} only %}
+
+
+
+
+
+
+
+<footer class="footer">
+    FrankenPHP Admin · Interface locale · Disponibilité et maintenance indépendantes
+</footer>
+{% endblock %}

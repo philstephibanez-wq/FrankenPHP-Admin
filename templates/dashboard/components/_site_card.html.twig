@@ -1,0 +1,87 @@
+{% set site_pending = pending_operation is not null %}
+{% set displayed_availability = site_pending ? pending_operation.requested_availability : site.availability %}
+{% set displayed_maintenance = site_pending ? pending_operation.requested_maintenance_enabled : site.maintenance_enabled %}
+{% set availability_class = displayed_availability == 'ON' ? 'state-on' : 'state-off' %}
+<article id="site-card-{{ site.id }}" class="panel site"
+    {% if site_pending and site.id == 'demo' %}
+        hx-get="{{ path('admin_site_fragment', {id: site.id}) }}"
+        hx-trigger="every 1s"
+        hx-target="this"
+        hx-swap="outerHTML"
+    {% endif %}
+>
+    <div class="site-info">
+        <div class="site-name">{{ site.name }}</div>
+        <div class="site-meta">
+            {% if site.id == 'demo' %}
+                HTTP :{{ site.port }} · Origines Cloudflare Tunnel · {{ site.root }}
+            {% elseif site.id == 'admin' %}
+                HTTPS://{{ site.host }} · Port {{ site.port }} · Accès local uniquement
+            {% else %}
+                {{ site.host }}:{{ site.port }} · {{ site.root }}
+            {% endif %}
+        </div>
+        {% if site.protected %}
+            <div class="protected">Site protégé — disponibilité ON et maintenance désactivée obligatoires</div>
+        {% endif %}
+        {% if site_pending %}
+            <div class="protected" role="status" aria-live="polite">
+                {% if pending_operation.requested_availability != pending_operation.previous_availability %}
+                    Passage en {{ displayed_availability }} en cours…
+                {% else %}
+                    Mise à jour du mode maintenance en cours…
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if request_error|default(null) %}
+            <div class="notice" role="alert">{{ request_error }}</div>
+        {% endif %}
+    </div>
+
+    <div class="site-state">
+        <span class="state {{ availability_class }}">{{ displayed_availability }}</span>
+        <div class="protected">Disponibilité</div>
+        <div class="protected">
+            Maintenance mémorisée : {{ displayed_maintenance ? 'ACTIVÉE' : 'DÉSACTIVÉE' }}
+        </div>
+    </div>
+
+    {% if site.id == 'demo' and not site.protected %}
+        <div class="site-actions-group">
+            <form method="post"
+                  action="{{ path('admin_site_transition', {id: site.id}) }}"
+                  hx-post="{{ path('admin_site_transition', {id: site.id}) }}"
+                  hx-target="#site-card-{{ site.id }}"
+                  hx-swap="outerHTML"
+                  class="site-actions">
+                <input type="hidden" name="_token" value="{{ csrf_token('site_state_' ~ site.id) }}">
+                <button type="submit" name="availability" value="ON" class="action-on"
+                    {% if displayed_availability == 'ON' or site_pending %}disabled{% endif %}>ON</button>
+                <button type="submit" name="availability" value="OFF" class="action-off"
+                    {% if displayed_availability == 'OFF' or site_pending %}disabled{% endif %}>OFF</button>
+            </form>
+
+            {% if displayed_availability == 'ON' %}
+                <form method="post"
+                      action="{{ path('admin_site_transition', {id: site.id}) }}"
+                      hx-post="{{ path('admin_site_transition', {id: site.id}) }}"
+                      hx-target="#site-card-{{ site.id }}"
+                      hx-swap="outerHTML"
+                      class="site-actions">
+                    <input type="hidden" name="_token" value="{{ csrf_token('site_state_' ~ site.id) }}">
+                    {% if displayed_maintenance %}
+                        <button type="submit" name="maintenance" value="INACTIVE" class="action-on" {% if site_pending %}disabled{% endif %}>DÉSACTIVER MAINTENANCE</button>
+                    {% else %}
+                        <button type="submit" name="maintenance" value="ACTIVE" class="action-maintenance" {% if site_pending %}disabled{% endif %}>ACTIVER MAINTENANCE</button>
+                    {% endif %}
+                </form>
+            {% endif %}
+
+            <div class="site-actions">
+                <a class="action-open" href="https://debian.logandplay.com/" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le site de démonstration dans un nouvel onglet">
+                    <span aria-hidden="true">↗</span> OUVRIR LE SITE
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</article>

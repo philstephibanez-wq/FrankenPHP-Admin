@@ -1,0 +1,3 @@
+{% include 'dashboard/components/_site_card.html.twig' with {site: site, pending_operation: pending_operation, request_error: request_error|default(null)} only %}
+{% include 'dashboard/components/_server_status.html.twig' with {dashboard: dashboard, oob: true} only %}
+{% include 'dashboard/components/_operations.html.twig' with {operations: operations, oob: true} only %}

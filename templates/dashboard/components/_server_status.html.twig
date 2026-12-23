@@ -1,0 +1,23 @@
+<section class="section" id="server" {% if oob|default(false) %}hx-swap-oob="outerHTML"{% endif %}>
+    <h2>État du serveur</h2>
+    <div class="panel">
+        <div class="status-line">
+            <span>API d'administration Caddy</span>
+            {% if dashboard.api.available %}
+                <strong class="ok">Accessible · HTTP {{ dashboard.api.status_code }}</strong>
+            {% else %}
+                <strong class="ko">Indisponible</strong>
+            {% endif %}
+        </div>
+        <div class="status-line">
+            <span>Site de démonstration</span>
+            <strong class="{{ dashboard.demo.matches_expected ? 'ok' : 'ko' }}">
+                HTTP {{ dashboard.demo.status_code ?? 'Indisponible' }}
+            </strong>
+        </div>
+        <div class="status-line">
+            <span>Administration Symfony</span>
+            <strong class="ok">En cours d'exécution</strong>
+        </div>
+    </div>
+</section>
