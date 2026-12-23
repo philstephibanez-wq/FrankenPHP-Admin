@@ -130,6 +130,10 @@ Consulter la documentation d'installation avant toute utilisation sur un serveur
 - Toute opération de déploiement doit prévoir une sauvegarde et une procédure de retour arrière.
 - La démonstration doit être locale ou protégée.
 
+## Contrat de maintenance par site
+
+Le contrat fonctionnel de référence est documenté dans [`docs/CONTRAT_GESTION_MAINTENANCE.md`](docs/CONTRAT_GESTION_MAINTENANCE.md). Il définit le pilotage centralisé des états de maintenance, tout en préservant le mécanisme et la page propres à chaque site, ainsi que les modes de composition MONO et MULTI.
+
 ## Documentation
 
 La documentation sera organisée autour des sujets suivants :
