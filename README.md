@@ -1,0 +1,167 @@
+# FrankenPHP Admin
+
+**Interface d'administration multisite pour FrankenPHP et Caddy.**
+
+FrankenPHP Admin a pour objectif de fournir une console web indépendante pour configurer, superviser et exploiter plusieurs sites hébergés par FrankenPHP/Caddy, depuis une interface unique.
+
+Le projet vise deux plateformes en priorité : **Linux et Windows**. Il repose sur un cœur métier commun, des contrats explicites et des adaptateurs système propres à chaque plateforme.
+
+<p align="left">
+  <img alt="PHP 8.4+" src="https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white">
+  <img alt="Symfony 8.2" src="https://img.shields.io/badge/Symfony-8.2-black?logo=symfony">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-blue">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="Status" src="https://img.shields.io/badge/status-in%20development-orange">
+</p>
+
+---
+
+## Objectifs
+
+FrankenPHP Admin doit permettre de gérer le cycle de vie des sites sans imposer à l'administrateur de manipuler directement les fichiers de configuration ou les commandes système.
+
+Les fonctionnalités ciblées sont :
+
+- **Gestion multisite** : créer, consulter, modifier et supprimer les définitions de sites.
+- **Disponibilité** : activer ou désactiver un site.
+- **Maintenance** : activer ou désactiver indépendamment le mode maintenance d'un site.
+- **Configuration** : valider, générer et appliquer les configurations FrankenPHP/Caddy.
+- **Supervision** : consulter l'état des services, les opérations et les journaux.
+- **Démonstration intégrée** : fournir un site de démonstration autonome pour vérifier le moteur PHP et son environnement.
+- **Exploitation** : proposer des procédures d'installation, de mise à jour, de sauvegarde et de désinstallation documentées.
+
+## Une application, plusieurs plateformes
+
+L'architecture recherchée sépare les règles métier des opérations propres au système d'exploitation.
+
+```text
+                    FRANKENPHP ADMIN
+                           |
+              +------------+------------+
+              |                         |
+         Coeur applicatif          Interface web
+              |
+       Contrats / interfaces
+              |
+        +-----+------+
+        |            |
+   Adaptateur     Adaptateur
+     Linux        Windows
+        |            |
+   systemd/Caddy  Services/Caddy
+   Processus      Processus
+   Journaux       Journaux
+```
+
+Le cœur applicatif, les écrans, les règles de gestion et les contrats doivent rester communs. Les adaptateurs prennent en charge les différences de services, de processus, de chemins, de permissions et de journaux.
+
+Les installations Windows et Linux conservent leurs propres paramètres, registres, secrets et données d'exploitation.
+
+## Démonstration intégrée
+
+La démonstration fait partie intégrante du produit et doit être livrée avec chaque distribution de FrankenPHP Admin.
+
+Elle fournit une page PHP autonome affichant notamment :
+
+- la version de PHP et le SAPI utilisé ;
+- l'état ZTS ;
+- l'architecture et la famille du système ;
+- la disponibilité d'OPcache ;
+- la liste des extensions PHP chargées.
+
+Cette page sert à vérifier l'environnement d'exécution FrankenPHP. Elle n'est pas destinée à être exposée publiquement sans restriction : les informations techniques affichées doivent être accessibles uniquement dans un contexte maîtrisé.
+
+## État du projet
+
+Le dépôt démarre à partir d'un prototype Symfony/Linux existant. La publication et la généralisation de ce socle sont en cours.
+
+| Domaine | État |
+|---|---|
+| Application Symfony et tableau de bord | Prototype existant |
+| Registre des sites | Prototype existant |
+| États ON/OFF et maintenance | Prototype existant |
+| Génération de configuration Caddy | Prototype existant |
+| Traitement asynchrone des opérations | Prototype existant |
+| Site de démonstration intégré | Existant, à intégrer à la distribution |
+| CRUD multisite complet | À finaliser |
+| Déploiement Linux générique | À généraliser |
+| Adaptateur Windows | À développer |
+| Installateurs Windows et Linux | À développer |
+| Tests de compatibilité interplateformes | À développer |
+| Documentation d'exploitation complète | À développer |
+
+**Important :** le prototype de départ contient encore une partie du déploiement liée à une installation Linux particulière et au site de démonstration. La gestion multisite générique et l'adaptateur Windows ne sont pas annoncés comme disponibles tant qu'ils ne sont pas implémentés et testés.
+
+## Socle technique actuel
+
+Le prototype de référence utilise :
+
+- PHP 8.4 ou supérieur ;
+- Symfony 8.2 ;
+- Composer 2 ;
+- FrankenPHP ;
+- Caddy ;
+- Symfony Messenger pour le traitement asynchrone.
+
+Les versions exactes des dépendances PHP sont consignées dans `composer.lock`. Les prérequis et versions cibles seront précisés pour chaque plateforme dans la documentation de distribution.
+
+## Installation
+
+Les installateurs multiplateformes sont dans la feuille de route. La procédure ci-dessous décrit uniquement la préparation du code Symfony ; elle ne configure pas encore à elle seule les services système.
+
+```bash
+git clone https://github.com/philstephibanez-wq/FrankenPHP-Admin.git
+cd FrankenPHP-Admin
+
+composer install
+cp .env.example .env.local
+```
+
+Configurer ensuite les variables propres à l'installation dans `.env.local`. Ne jamais publier ce fichier ni y placer des secrets dans le dépôt.
+
+Consulter la documentation d'installation avant toute utilisation sur un serveur. Le déploiement système automatisé n'est pas encore généralisé.
+
+## Principes de sécurité
+
+- Le processus web ne doit pas fonctionner avec des privilèges administrateur/root.
+- Les opérations privilégiées doivent passer par des commandes dédiées, limitées et validant leurs paramètres.
+- Les secrets, certificats privés, registres de production, journaux et bases runtime restent hors du dépôt.
+- Une configuration candidate doit être validée avant son application.
+- Toute opération de déploiement doit prévoir une sauvegarde et une procédure de retour arrière.
+- La démonstration doit être locale ou protégée.
+
+## Documentation
+
+La documentation sera organisée autour des sujets suivants :
+
+- installation et prérequis par plateforme ;
+- architecture et contrats des adaptateurs ;
+- configuration des sites ;
+- exploitation et supervision ;
+- sauvegarde, restauration et mise à jour ;
+- sécurité et dépannage.
+
+Les procédures Windows et Linux seront documentées séparément lorsque leurs implémentations seront disponibles.
+
+## Feuille de route
+
+1. Extraire et stabiliser le cœur métier du prototype.
+2. Généraliser le registre et les opérations CRUD multisites.
+3. Définir les contrats système indépendants de l'OS.
+4. Finaliser l'adaptateur Linux.
+5. Développer l'adaptateur Windows.
+6. Livrer les installateurs et les procédures de mise à jour.
+7. Mettre en place les tests unitaires, d'intégration et de compatibilité communs.
+8. Finaliser la documentation utilisateur et administrateur en français et en anglais.
+
+## Licence et attribution
+
+FrankenPHP Admin est distribué sous licence **MIT**. Le texte de la licence et l'avis de copyright sont fournis dans le fichier [LICENSE](LICENSE).
+
+Copyright (c) 2026 Steve Ibanez.
+
+La licence MIT autorise l'utilisation, la modification et la redistribution, y compris commerciale, sous réserve de conserver l'avis de copyright et la notice de licence dans les copies ou parties substantielles du logiciel.
+
+---
+
+**Dépôt :** [philstephibanez-wq/FrankenPHP-Admin](https://github.com/philstephibanez-wq/FrankenPHP-Admin)
