@@ -1,0 +1,78 @@
+{
+  "schema_version": 2,
+  "site": {
+    "id": "platform",
+    "name": "Platform site",
+    "mode": "MULTI",
+    "protected": false
+  },
+  "virtual_hosts": [
+    {
+      "id": "main",
+      "hostnames": [
+        "platform.local"
+      ],
+      "scheme": "http",
+      "bind": "127.0.0.1",
+      "port": 8080,
+      "target": {
+        "type": "component",
+        "id": "frontend"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "frontend",
+      "name": "Frontend",
+      "required": true,
+      "runtime_targets": [
+        "web-runtime"
+      ]
+    },
+    {
+      "id": "worker",
+      "name": "Background worker",
+      "required": true,
+      "runtime_targets": [
+        "worker-runtime"
+      ]
+    }
+  ],
+  "runtime_targets": [
+    {
+      "id": "web-runtime",
+      "type": "frankenphp",
+      "reference": "platform-web",
+      "php": {
+        "version": "8.5",
+        "build_profile": "static",
+        "thread_safety": "zts"
+      }
+    },
+    {
+      "id": "worker-runtime",
+      "type": "frankenphp",
+      "reference": "platform-worker",
+      "php": {
+        "version": "8.4",
+        "build_profile": "shared",
+        "thread_safety": "zts"
+      }
+    }
+  ],
+  "maintenance": {
+    "scope": "site",
+    "adapter": "http",
+    "endpoint": {
+      "base_url": "http://127.0.0.1:8080",
+      "status": "/admin/maintenance/status",
+      "update": "/admin/maintenance"
+    },
+    "authentication": {
+      "type": "none"
+    },
+    "timeout_seconds": 5,
+    "aggregation": "all_required"
+  }
+}
