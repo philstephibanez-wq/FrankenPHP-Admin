@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "php85-web",
+  "name": "PHP 8.5 web runtime",
+  "runtime": {
+    "type": "frankenphp",
+    "build_profile": "shared",
+    "thread_safety": "zts"
+  },
+  "php": {
+    "version": "8.5",
+    "extensions": {
+      "required": [
+        "curl",
+        "intl",
+        "pdo_pgsql"
+      ],
+      "optional": [
+        "xdebug"
+      ]
+    },
+    "configuration": {
+      "memory_limit": "512M",
+      "max_execution_time": 120,
+      "upload_max_filesize": "64M",
+      "post_max_size": "64M",
+      "display_errors": false,
+      "log_errors": true,
+      "opcache": {
+        "enable": true,
+        "enable_cli": false,
+        "memory_consumption": 128,
+        "validate_timestamps": true,
+        "revalidate_freq": 2
+      }
+    }
+  }
+}
