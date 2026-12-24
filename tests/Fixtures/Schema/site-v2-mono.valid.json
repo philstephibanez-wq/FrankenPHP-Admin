@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "site": {
+    "id": "demo",
+    "name": "Demonstration site",
+    "mode": "MONO",
+    "protected": false
+  },
+  "virtual_hosts": [
+    {
+      "id": "main",
+      "hostnames": [
+        "demo.local"
+      ],
+      "scheme": "http",
+      "bind": "127.0.0.1",
+      "port": 8080,
+      "target": {
+        "type": "runtime",
+        "id": "application"
+      }
+    }
+  ],
+  "components": [],
+  "runtime_targets": [
+    {
+      "id": "application",
+      "type": "frankenphp",
+      "reference": "demo",
+      "php": {
+        "version": "8.5",
+        "build_profile": "shared",
+        "thread_safety": "zts"
+      }
+    }
+  ],
+  "maintenance": {
+    "scope": "site",
+    "adapter": "http",
+    "endpoint": {
+      "base_url": "http://127.0.0.1:8080",
+      "status": "/admin/maintenance/status",
+      "update": "/admin/maintenance"
+    },
+    "authentication": {
+      "type": "none"
+    },
+    "timeout_seconds": 5,
+    "aggregation": "all_required"
+  }
+}
