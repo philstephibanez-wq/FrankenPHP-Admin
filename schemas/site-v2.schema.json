@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frankenphp-admin.example/schemas/site-v2.schema.json",
+  "title": "FrankenPHP Admin Site Model V2",
+  "description": "Declarative site configuration. Validation does not deploy or mutate runtime state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "site",
+    "virtual_hosts",
+    "components",
+    "runtime_targets",
+    "maintenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "site": {
+      "$ref": "#/$defs/site"
+    },
+    "virtual_hosts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/virtualHost"
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/component"
+      }
+    },
+    "runtime_targets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/runtimeTarget"
+      }
+    },
+    "maintenance": {
+      "$ref": "#/$defs/maintenance"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "mode", "protected"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mode": { "enum": ["MONO", "MULTI"] },
+        "protected": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "virtualHost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "hostnames", "scheme", "bind", "port", "target"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "hostnames": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 253 }
+        },
+        "scheme": { "enum": ["http", "https"] },
+        "bind": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "id"],
+          "properties": {
+            "type": { "enum": ["runtime", "component"] },
+            "id": { "$ref": "#/$defs/identifier" }
+          }
+        },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": { "enum": ["off", "internal", "provided", "automatic"] },
+            "certificate_ref": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "private_key_ref": { "type": "string", "minLength": 1, "maxLength": 255 }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "scheme": { "const": "http" } }, "required": ["scheme"] },
+          "then": {
+            "properties": {
+              "tls": {
+                "properties": {
+                  "mode": { "const": "off" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "scheme": { "const": "https" } }, "required": ["scheme"] },
+          "then": {
+            "properties": {
+              "tls": { "required": ["mode"], "properties": { "mode": { "enum": ["internal", "provided", "automatic"] } } }
+            },
+            "required": ["tls"]
+          }
+        }
+      ]
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "required", "runtime_targets"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "required": { "type": "boolean" },
+        "runtime_targets": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        }
+      }
+    },
+    "runtimeTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "reference"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "type": { "enum": ["frankenphp"] },
+        "reference": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "php": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$" },
+            "build_profile": { "enum": ["static", "mostly_static", "shared", "unknown"] },
+            "thread_safety": { "enum": ["zts", "nts", "unknown"] },
+            "profile_ref": { "$ref": "#/$defs/identifier" }
+          }
+        }
+      }
+    },
+    "maintenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "adapter", "aggregation"],
+      "properties": {
+        "scope": { "enum": ["site", "component"] },
+        "adapter": { "enum": ["http", "local", "caddy", "none"] },
+        "endpoint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base_url", "status", "update"],
+          "properties": {
+            "base_url": { "type": "string", "format": "uri" },
+            "status": { "type": "string", "pattern": "^/" },
+            "update": { "type": "string", "pattern": "^/" },
+            "capabilities": { "type": "string", "pattern": "^/" }
+          }
+        },
+        "authentication": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["none", "bearer", "basic", "platform"] },
+            "secret_ref": { "type": "string", "minLength": 1, "maxLength": 255 }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "type": { "enum": ["bearer", "basic"] } }, "required": ["type"] },
+              "then": { "required": ["secret_ref"] }
+            }
+          ]
+        },
+        "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 60 },
+        "aggregation": { "enum": ["all_required", "any_required", "manual"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "adapter": { "const": "http" } }, "required": ["adapter"] },
+          "then": { "required": ["endpoint", "authentication"] }
+        },
+        {
+          "if": { "properties": { "adapter": { "enum": ["local", "caddy", "none"] } }, "required": ["adapter"] },
+          "then": { "not": { "required": ["endpoint"] } }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "site": { "properties": { "mode": { "const": "MONO" } }, "required": ["mode"] } }, "required": ["site"] },
+      "then": { "properties": { "components": { "maxItems": 0 } } }
+    },
+    {
+      "if": { "properties": { "site": { "properties": { "mode": { "const": "MULTI" } }, "required": ["mode"] } }, "required": ["site"] },
+      "then": { "properties": { "components": { "minItems": 2 } } }
+    }
+  ]
+}
