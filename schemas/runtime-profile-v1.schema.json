@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frankenphp-admin.example/schemas/runtime-profile-v1.schema.json",
+  "title": "FrankenPHP Admin Runtime Profile V1",
+  "description": "Desired PHP runtime configuration. It does not prove that a runtime or extension is installed or active.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name", "runtime", "php"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "description": { "type": "string", "maxLength": 1000 },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "build_profile"],
+      "properties": {
+        "type": { "const": "frankenphp" },
+        "build_profile": { "enum": ["static", "mostly_static", "shared", "unknown"] },
+        "thread_safety": { "enum": ["zts", "nts", "unknown"] }
+      }
+    },
+    "php": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "extensions", "configuration"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
+        },
+        "extensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["required", "optional"],
+          "properties": {
+            "required": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/extensionName" }
+            },
+            "optional": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/extensionName" }
+            }
+          },
+          "allOf": [
+            {
+              "not": {
+                "properties": {
+                  "required": { "contains": { "enum": ["xdebug"] } },
+                  "optional": { "contains": { "enum": ["xdebug"] } }
+                },
+                "required": ["required", "optional"]
+              }
+            }
+          ]
+        },
+        "configuration": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "memory_limit": { "$ref": "#/$defs/sizeValue" },
+            "max_execution_time": { "type": "integer", "minimum": 0, "maximum": 86400 },
+            "max_input_time": { "type": "integer", "minimum": -1, "maximum": 86400 },
+            "upload_max_filesize": { "$ref": "#/$defs/sizeValue" },
+            "post_max_size": { "$ref": "#/$defs/sizeValue" },
+            "max_file_uploads": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "display_errors": { "type": "boolean" },
+            "log_errors": { "type": "boolean" },
+            "error_reporting": { "type": ["integer", "string"] },
+            "opcache": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enable": { "type": "boolean" },
+                "enable_cli": { "type": "boolean" },
+                "memory_consumption": { "type": "integer", "minimum": 8, "maximum": 4096 },
+                "max_accelerated_files": { "type": "integer", "minimum": 200, "maximum": 1000000 },
+                "validate_timestamps": { "type": "boolean" },
+                "revalidate_freq": { "type": "integer", "minimum": 0, "maximum": 86400 }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "extensionName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9_]+$"
+    },
+    "sizeValue": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:K|M|G)?$"
+    }
+  }
+}
