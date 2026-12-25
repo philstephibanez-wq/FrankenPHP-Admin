@@ -154,3 +154,22 @@ Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTT
 - [ ] Permissions fines, voters et contrôles au niveau des services.
 - [ ] Audit, limitation de débit et tests HTTP.
 - [ ] Réouverture contrôlée du dashboard après validation.
+
+## 8. Principal administrateur et socle MFA TOTP
+
+Le provider DBAL `AdministratorUserProvider` résout exclusivement un sujet Google déjà lié à un compte interne de type `ADMINISTRATOR`, actif, dont l'adresse interne et l'adresse retournée par Google sont vérifiées. Il ne provisionne aucun compte et ne recherche jamais par adresse e-mail.
+
+Le principal produit par ce provider porte uniquement `ROLE_ADMIN_PRE_MFA`. Une authentification Google ne donne donc pas accès au dashboard et ne satisfait pas `ROLE_ADMIN`. L'élévation devra être effectuée par le parcours MFA après validation du facteur.
+
+Le service `AdministratorMfaService` et la commande `app:identity:setup` fournissent le socle DBAL TOTP :
+- secret aléatoire Base32 de 160 bits ;
+- chiffrement authentifié avec libsodium secretbox ;
+- clé dédiée obligatoire `ADMIN_MFA_ENCRYPTION_KEY`, Base64 de 32 octets aléatoires, fournie hors dépôt ;
+- activation uniquement après validation d'un premier code RFC 6238 ;
+- fenêtre de validation limitée à un pas avant/après et anti-rejeu par persistance du dernier pas accepté ;
+- dix codes de récupération aléatoires, hachés avec `password_hash`, affichables une seule fois et consommés atomiquement ;
+- la régénération supprime les anciens codes.
+
+L'absence ou l'invalidité de la clé de chiffrement bloque l'enrôlement. Aucun secret de secours n'est utilisé.
+
+**Non encore réalisé :** contrôleurs et vues d'enrôlement/challenge, authenticator OIDC administrateur Symfony, élévation du token après MFA, limitation de débit et audit des événements MFA, tests HTTP de bout en bout. Le firewall demeure volontairement fermé.
