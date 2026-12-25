@@ -9,6 +9,7 @@ use App\Identity\Provider\ExternalIdentity;
 use App\Service\IdentityAccountStore;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
