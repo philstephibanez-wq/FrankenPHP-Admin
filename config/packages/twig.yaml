@@ -1,6 +1,9 @@
 # yaml-language-server: $schema=../schema.json
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        turnstile_enabled: '%env(bool:default:turnstile_disabled:TURNSTILE_ENABLED)%'
+        turnstile_site_key: '%env(default:turnstile_empty:TURNSTILE_SITE_KEY)%'
 
 when@test:
     twig:
