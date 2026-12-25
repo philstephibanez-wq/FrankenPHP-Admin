@@ -80,3 +80,5 @@ The observer reads service state and PID through `sc.exe queryex`. It uses read-
 - The platform observer is an inspection mechanism, not a service lifecycle manager.
 
 The standalone observer contract test exercises both platform adapters using mocked command results and a temporary executable. It does not replace execution on native Windows and Linux hosts.
+
+The instance `adapter` and `locator` pair is platform-specific and must identify the native service by its canonical service key: a systemd unit name (with or without the `.service` suffix) for `systemd`, or the Windows SCM service name (not its display label) for `windows_scm`. The locator is validated before it is passed as a separate process argument; no shell command string is constructed.
