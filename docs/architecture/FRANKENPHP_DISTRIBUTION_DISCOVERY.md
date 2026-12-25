@@ -211,4 +211,6 @@ The checksum check establishes consistency with the digest returned by GitHub's 
 
 The service does not register the installed runtime, modify `PATH`, alter Caddy configuration or manage OS services. The caller must re-inspect the installed executable and then register that installed path. A failure during copying removes the temporary directory and leaves existing runtime installations unchanged.
 
+`RuntimeInstallationWorkflow` now chains the explicit installation, a second inspection from the final installed path and registry registration. The post-install inspection checks the complete installed file manifest, executable digest, OS/architecture, FrankenPHP version and exact PHP profile (version, version ID, ZTS, SAPI and extensions) against the pre-install inspection. Only the resulting inspection, whose executable path is the installed path, is passed to `RuntimeRegistryService`.
+
 The provider currently examines the latest release only, not historical releases or Docker manifests. PHPUnit and actual Windows/Debian execution have not yet been run in this development step. Runtime file installation is implemented as an explicit service, but end-to-end installation, post-install inspection and registry integration remain to be completed.
