@@ -39,7 +39,7 @@ assertIdentityDatabase(
 
 $store = new IdentityAccountStore($connection);
 
-$provision = new ProvisionAdministratorCommand($store);
+$provision = new ProvisionAdministratorCommand($store, $connection, new SecurityAuditLogger($connection));
 $provisionInput = new ArrayInput([
     '--email' => 'admin@example.test',
     '--google-sub' => 'google-admin-sub-001',
