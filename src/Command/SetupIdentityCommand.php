@@ -106,6 +106,26 @@ final class SetupIdentityCommand extends Command
             $schema->createTable($recoveryCodes);
         }
 
+        if (!$schema->tablesExist(['fpa_security_audit_events'])) {
+            $events = new Table('fpa_security_audit_events');
+            $events->addColumn('id', 'string', ['length' => 32]);
+            $events->addColumn('actor_account_id', 'string', ['length' => 32, 'notnull' => false]);
+            $events->addColumn('event_type', 'string', ['length' => 80]);
+            $events->addColumn('occurred_at', 'string', ['length' => 40]);
+            $events->addColumn('details_json', 'text');
+            $events->setPrimaryKey(['id']);
+            $events->addIndex(['event_type', 'occurred_at'], 'idx_fpa_security_audit_type_date');
+            $events->addIndex(['actor_account_id', 'occurred_at'], 'idx_fpa_security_audit_actor_date');
+            $events->addForeignKeyConstraint(
+                'fpa_identity_accounts',
+                ['actor_account_id'],
+                ['id'],
+                ['onDelete' => 'SET NULL'],
+                'fk_fpa_security_audit_actor',
+            );
+            $schema->createTable($events);
+        }
+
         (new SymfonyStyle($input, $output))->success(
             'Tables Identity Core et liaisons fournisseurs initialisées.',
         );

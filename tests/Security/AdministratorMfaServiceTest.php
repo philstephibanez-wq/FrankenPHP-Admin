@@ -23,6 +23,9 @@ final class AdministratorMfaServiceTest extends TestCase
             'CREATE TABLE fpa_admin_mfa_factors (account_id VARCHAR(32) PRIMARY KEY, secret_ciphertext TEXT NOT NULL, enabled_at VARCHAR(40) NULL, last_accepted_step BIGINT NULL, created_at VARCHAR(40), updated_at VARCHAR(40))',
         );
         $connection->executeStatement(
+            'CREATE TABLE fpa_security_audit_events (id VARCHAR(32) PRIMARY KEY, actor_account_id VARCHAR(32) NULL, event_type VARCHAR(80), occurred_at VARCHAR(40), details_json TEXT)',
+        );
+        $connection->executeStatement(
             'CREATE TABLE fpa_admin_mfa_recovery_codes (id VARCHAR(32) PRIMARY KEY, account_id VARCHAR(32), code_hash VARCHAR(255), created_at VARCHAR(40), used_at VARCHAR(40) NULL)',
         );
         $accountId = str_repeat('a', 32);
@@ -31,7 +34,7 @@ final class AdministratorMfaServiceTest extends TestCase
             'account_type' => 'ADMINISTRATOR',
             'status' => 'ACTIVE',
         ]);
-        $service = new AdministratorMfaService($connection, base64_encode(random_bytes(32)));
+        $service = new AdministratorMfaService($connection, base64_encode(random_bytes(32)), new SecurityAuditLogger($connection));
 
         $enrollment = $service->beginEnrollment($accountId);
         self::assertStringStartsWith('otpauth://totp/', $enrollment['otpauth_uri']);
@@ -52,6 +55,9 @@ final class AdministratorMfaServiceTest extends TestCase
         self::assertCount(10, $recoveryCodes);
         self::assertTrue($service->consumeRecoveryCode($accountId, $recoveryCodes[0]));
         self::assertFalse($service->consumeRecoveryCode($accountId, $recoveryCodes[0]));
+        self::assertGreaterThanOrEqual(4, (int) $connection->fetchOne('SELECT COUNT(*) FROM fpa_security_audit_events'));
+        $details = (string) $connection->fetchOne('SELECT details_json FROM fpa_security_audit_events LIMIT 1');
+        self::assertStringNotContainsString($secret, $details);
     }
 
     private function totp(string $secret, int $step): string

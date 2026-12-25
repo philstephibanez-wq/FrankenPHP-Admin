@@ -18,6 +18,7 @@ final readonly class AdministratorMfaService
     public function __construct(
         private Connection $connection,
         private string $encryptionKey,
+        private SecurityAuditLogger $audit,
     ) {
     }
 
@@ -61,6 +62,8 @@ final readonly class AdministratorMfaService
             ]);
         }
 
+        $this->audit->record($accountId, 'admin.mfa.enrollment.started', ['factor' => 'totp']);
+
         $label = rawurlencode($issuer . ':' . $accountId);
         $uri = 'otpauth://totp/' . $label . '?' . http_build_query([
             'secret' => $secret,
@@ -84,15 +87,19 @@ final readonly class AdministratorMfaService
         $secret = $this->decrypt((string) $factor['secret_ciphertext']);
         $step = $this->matchingStep($secret, $code);
         if ($step === null) {
+            $this->audit->record($accountId, 'admin.mfa.enrollment.rejected', ['factor' => 'totp', 'result' => 'invalid_code']);
             return false;
         }
 
         $now = $this->utcNow();
-        return $this->connection->executeStatement(
+        $enabled = $this->connection->executeStatement(
             'UPDATE fpa_admin_mfa_factors SET enabled_at = ?, last_accepted_step = ?, updated_at = ? '
             . 'WHERE account_id = ? AND enabled_at IS NULL',
             [$now, $step, $now, $accountId],
         ) === 1;
+        $this->audit->record($accountId, $enabled ? 'admin.mfa.enrollment.completed' : 'admin.mfa.enrollment.rejected', ['factor' => 'totp']);
+
+        return $enabled;
     }
 
     public function verifyCode(string $accountId, string $code): bool
@@ -106,15 +113,22 @@ final readonly class AdministratorMfaService
         $secret = $this->decrypt((string) $factor['secret_ciphertext']);
         $step = $this->matchingStep($secret, $code);
         if ($step === null) {
+            $this->audit->record($accountId, 'admin.mfa.challenge.rejected', ['factor' => 'totp', 'result' => 'invalid_code']);
             return false;
         }
 
-        return $this->connection->executeStatement(
+        $accepted = $this->connection->executeStatement(
             'UPDATE fpa_admin_mfa_factors SET last_accepted_step = ?, updated_at = ? '
             . 'WHERE account_id = ? AND enabled_at IS NOT NULL '
             . 'AND (last_accepted_step IS NULL OR last_accepted_step < ?)',
             [$step, $this->utcNow(), $accountId, $step],
         ) === 1;
+        $this->audit->record($accountId, $accepted ? 'admin.mfa.challenge.accepted' : 'admin.mfa.challenge.rejected', [
+            'factor' => 'totp',
+            'result' => $accepted ? 'accepted' : 'replayed',
+        ]);
+
+        return $accepted;
     }
 
     /** @return list<string> Recovery codes are returned once and must be shown once. */
@@ -139,6 +153,7 @@ final readonly class AdministratorMfaService
                 ]);
             }
             $this->connection->commit();
+            $this->audit->record($accountId, 'admin.mfa.recovery.regenerated', ['result' => 'success']);
         } catch (\Throwable $exception) {
             if ($this->connection->isTransactionActive()) {
                 $this->connection->rollBack();
@@ -167,10 +182,15 @@ final readonly class AdministratorMfaService
                 continue;
             }
 
-            return $this->connection->executeStatement(
+            $consumed = $this->connection->executeStatement(
                 'UPDATE fpa_admin_mfa_recovery_codes SET used_at = ? WHERE id = ? AND account_id = ? AND used_at IS NULL',
                 [$this->utcNow(), $row['id'], $accountId],
             ) === 1;
+            if ($consumed) {
+                $this->audit->record($accountId, 'admin.mfa.recovery.consumed', ['result' => 'success']);
+            }
+
+            return $consumed;
         }
 
         return false;
