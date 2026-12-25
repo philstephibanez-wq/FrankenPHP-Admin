@@ -56,7 +56,7 @@ Les états désiré, opérationnel et observé sont distincts. La réussite d'un
 
 ## 5. Modèle de configuration
 
-Chaque site déclare explicitement son identité, son niveau de protection, ses virtual hosts, leurs hostnames/listeners/ports/TLS, ses runtime targets et les références de ses ressources techniques.
+Chaque site déclare explicitement son identité, son niveau de protection, ses virtual hosts, leurs hostnames/listeners/ports/TLS, leurs document roots natifs absolus et ses runtime targets. Chaque document root désigne la racine des fichiers statiques propres au VirtualHost ; le chemin de maintenance est résolu sous `.well-known/frankenphp-admin/maintenance.html`. Il n'est jamais déduit d'un identifiant ou d'un chemin de runtime.
 
 La configuration de maintenance référence le contrat commun et son endpoint fixe ; elle ne permet pas de choisir librement une route, un adaptateur ou une URL de page. Les paramètres d'infrastructure partagés (serveur, service, runtime) doivent être identifiés explicitement. Le produit ne doit pas déduire qu'un service appartient exclusivement à un site.
 
