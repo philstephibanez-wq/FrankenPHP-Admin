@@ -96,6 +96,35 @@ JSON,
         'Protected Sites must not enter maintenance.',
     );
 
+    $registry->saveDocument($document('gamma'));
+    assertSiteV3Registry(count($registry->listDocuments()) === 4, 'Creating one Site must preserve the existing collection.');
+
+    $updatedGamma = $document('gamma');
+    $updatedGamma->site->name = 'Gamma updated';
+    $registry->saveDocument($updatedGamma);
+    assertSiteV3Registry(
+        $registry->getDocument('gamma')->site->name === 'Gamma updated',
+        'Saving an existing Site ID must update that document.',
+    );
+    assertSiteV3Registry(count($registry->listDocuments()) === 4, 'Updating one Site must not duplicate it.');
+
+    $registry->setMaintenanceState('beta', true);
+    $registry->deleteDocument('beta');
+    assertSiteV3Registry(count($registry->listDocuments()) === 3, 'Deleting one Site must remove only that Site.');
+    assertSiteV3Registry(
+        !array_key_exists('beta', $registry->listMaintenanceStates()),
+        'Deleting a Site must also remove its desired maintenance state.',
+    );
+
+    expectSiteV3RegistryFailure(
+        static function () use ($registry): void { $registry->deleteDocument('protected'); },
+        'Protected Sites must not be deleted.',
+    );
+    expectSiteV3RegistryFailure(
+        static function () use ($registry): void { $registry->deleteDocument('unknown'); },
+        'Unknown Sites must not be deleted.',
+    );
+
     expectSiteV3RegistryFailure(
         static function () use ($registry, $document): void { $registry->replaceDocuments([$document('duplicate'), $document('duplicate')]); },
         'Duplicate Site IDs must be rejected.',
