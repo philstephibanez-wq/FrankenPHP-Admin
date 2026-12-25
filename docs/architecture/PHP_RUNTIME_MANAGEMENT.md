@@ -2,7 +2,7 @@
 
 **Status:** target capability contract  
 **Scope:** FrankenPHP Admin  
-**Initial implementation:** read-only platform and runtime discovery  
+**Initial implementation:** platform discovery, distribution verification, runtime inspection and local registry foundation  
 **Related contract:** [Site Model V3](SITE_MODEL_V3.md)
 
 ## 1. Runtime ownership
@@ -50,7 +50,7 @@ The initial installation flow must make PHP runtime selection an explicit step.
 5. Allow selection of one or more available versions.
 6. Install the selected distributions without replacing unrelated existing versions.
 7. Verify the actual embedded PHP version, architecture, build profile, thread-safety mode and extension inventory.
-8. Register each verified runtime instance.
+8. Register each verified runtime instance in the installation-local runtime registry.
 9. Make registered instances available for Site assignment.
 
 The user may select several PHP versions. The same runtime instance may be assigned to several Sites. Runtime assignment must reference an installed and verified FrankenPHP distribution, not a system PHP package.
@@ -71,6 +71,18 @@ For each FrankenPHP runtime instance, discovery may report:
 CLI inspection is not proof of the extensions or configuration loaded by the FrankenPHP web SAPI. Unknown or unobservable values remain unknown.
 
 Static builds may require a new FrankenPHP build to add extensions. Dynamic activation is allowed only when the exact build supports it. The interface must not offer a misleading enable/disable control when a rebuild is required.
+
+## 6.1 Verified runtime registry
+
+The first registry implementation stores observed native FrankenPHP runtime instances in `var/runtime-registry/runtimes.json` relative to the application installation. Each Windows and Linux/WSL installation therefore has its own independent registry.
+
+Registration accepts only a `RuntimeInspection` result and re-hashes the executable immediately before writing. The record contains the candidate ID, distribution kind, FrankenPHP/PHP versions, PHP version ID, ZTS/SAPI, OS/architecture, executable path, source artifact digest, executable digest, attestation state, extension inventory and registration timestamp.
+
+The registry uses schema version 1, an exclusive file lock for writes, a shared lock for reads, a private temporary file and atomic rename. Re-registering the same verified identity is idempotent. An identity collision with different metadata or an unsupported/corrupt registry schema fails closed; existing registry content is not overwritten.
+
+This implementation registers inspected native distributions only. Container image instances, runtime removal, upgrades, rollback and Site assignment workflows remain outside the current increment. The registry does not install or modify OS services.
+
+On Windows, native ZIP extraction requires PHP `ext-zip`. The prerequisite installer must verify this extension before offering the native Windows distribution path.
 
 ## 7. Service boundary and safety
 
