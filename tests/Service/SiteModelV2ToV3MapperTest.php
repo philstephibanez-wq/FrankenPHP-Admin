@@ -39,6 +39,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
 
         self::assertSame('runtime', $result->virtual_hosts[0]->target->type);
         self::assertSame('app-runtime', $result->virtual_hosts[0]->target->id);
+        self::assertSame('component', $input->virtual_hosts[0]->target->type);
     }
 
     public function testRejectsComponentWithSeveralRuntimesAsAmbiguous(): void
@@ -48,6 +49,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
             'id' => 'frontend',
             'runtime_targets' => ['app-runtime', 'worker-runtime'],
         ]];
+        $input->virtual_hosts[0]->target = (object) ['type' => 'component', 'id' => 'frontend'];
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('exactement un runtime');
@@ -59,6 +61,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
     {
         $input = $this->monoDocument();
         $input->components = [(object) ['id' => 'frontend', 'runtime_targets' => []]];
+        $input->virtual_hosts[0]->target = (object) ['type' => 'component', 'id' => 'frontend'];
 
         $this->expectException(InvalidArgumentException::class);
         (new SiteModelV2ToV3Mapper())->map($input);
