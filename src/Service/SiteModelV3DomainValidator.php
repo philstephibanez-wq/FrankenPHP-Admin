@@ -176,6 +176,9 @@ final class SiteModelV3DomainValidator
     /**
      * @param list<string> $errors
      */
+    /**
+     * @param list<string> $errors
+     */
     private function validateMaintenance(mixed $maintenance, array &$errors): void
     {
         if (!$maintenance instanceof stdClass) {
@@ -183,25 +186,19 @@ final class SiteModelV3DomainValidator
             return;
         }
 
-        if (($maintenance->scope ?? null) !== 'site') {
-            $errors[] = 'maintenance.scope: la portée doit être site.';
+        if (($maintenance->contract ?? null) !== 'frankenphp-admin-maintenance-v1') {
+            $errors[] = 'maintenance.contract: contrat HTTP obligatoire absent ou non pris en charge.';
         }
 
-        $adapter = $maintenance->adapter ?? null;
-        if (!is_string($adapter) || !in_array($adapter, ['http', 'local', 'caddy', 'none'], true)) {
-            $errors[] = 'maintenance.adapter: adaptateur absent ou non pris en charge.';
-            return;
+        if (($maintenance->endpoint ?? null) !== '/.well-known/frankenphp-admin/maintenance') {
+            $errors[] = 'maintenance.endpoint: endpoint standard absent ou invalide.';
         }
 
-        if ($adapter === 'http') {
-            if (!(($maintenance->endpoint ?? null) instanceof stdClass)) {
-                $errors[] = 'maintenance.endpoint: requis pour l’adaptateur http.';
+        foreach (['scope', 'adapter', 'authentication', 'aggregation', 'timeout_seconds'] as $legacyField) {
+            if (property_exists($maintenance, $legacyField)) {
+                $errors[] = sprintf('maintenance.%s: propriété legacy interdite dans le modèle V3.', $legacyField);
             }
-            if (!(($maintenance->authentication ?? null) instanceof stdClass)) {
-                $errors[] = 'maintenance.authentication: requis pour l’adaptateur http.';
-            }
-        } elseif (property_exists($maintenance, 'endpoint')) {
-            $errors[] = 'maintenance.endpoint: non applicable à cet adaptateur.';
         }
     }
+
 }
