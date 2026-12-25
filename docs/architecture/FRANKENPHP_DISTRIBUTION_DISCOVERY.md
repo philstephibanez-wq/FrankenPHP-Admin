@@ -1,6 +1,6 @@
 # FrankenPHP Distribution Discovery — Contract V1
 
-**Status:** architecture contract; provider implementation pending  
+**Status:** architecture contract; native GitHub release discovery partially implemented  
 **Scope:** discovery and verification of managed FrankenPHP distributions  
 **Related:** [PHP Runtime Management](PHP_RUNTIME_MANAGEMENT.md), [Site Model V3](SITE_MODEL_V3.md)
 
@@ -114,7 +114,20 @@ During the current phase, no OS service operation is permitted. Installing or in
 - No service mutation occurs in discovery, acquisition or verification.
 
 
-## 10. Verified upstream snapshot — 2026-12-25
+## 10. Current provider implementation boundary
+
+The first provider implementation, `GitHubReleaseDistributionCatalog`, queries the official latest-release endpoint and filters native release assets by detected OS and CPU architecture.
+
+It is discovery-only:
+- it does not download or install assets;
+- it does not verify GitHub artifact attestations or compute a digest;
+- it does not inspect the embedded PHP version;
+- it returns candidates as unverified and non-installable;
+- it currently examines the latest release only, not historical releases or Docker manifests.
+
+Therefore its results are informational candidates, not selectable PHP runtimes. The installer must not offer them as satisfying a requested PHP version until acquisition, attestation/digest verification and embedded-PHP inspection have been implemented.
+
+## 11. Verified upstream snapshot — 2026-12-25
 
 The following is a dated observation, not a hard-coded availability matrix:
 
