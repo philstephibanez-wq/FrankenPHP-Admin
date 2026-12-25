@@ -71,8 +71,8 @@ JSON,
         JSON_THROW_ON_ERROR,
     );
 
-    $registry->replaceDocuments([$document('alpha'), $document('beta')]);
-    assertSiteV3Registry(count($registry->listDocuments()) === 2, 'Site V3 registry round-trip failed.');
+    $registry->replaceDocuments([$document('alpha'), $document('beta'), $document('protected', true)]);
+    assertSiteV3Registry(count($registry->listDocuments()) === 3, 'Site V3 registry round-trip failed.');
 
     $registry->setMaintenanceState('alpha', true);
     assertSiteV3Registry(
@@ -80,29 +80,29 @@ JSON,
         'Desired maintenance state was not persisted.',
     );
 
-    $registry->replaceDocuments([$document('alpha'), $document('beta')]);
+    $registry->replaceDocuments([$document('alpha'), $document('beta'), $document('protected', true)]);
     assertSiteV3Registry(
         ($registry->listMaintenanceStates()['alpha'] ?? false) === true,
         'Replacing documents must preserve state for unchanged Site IDs.',
     );
 
     expectSiteV3RegistryFailure(
-        static fn (): null => $registry->setMaintenanceState('unknown', true),
+        static function () use ($registry): void { $registry->setMaintenanceState('unknown', true); },
         'Unknown Site IDs must not receive state.',
     );
 
     expectSiteV3RegistryFailure(
-        static fn (): null => $registry->setMaintenanceState('protected', true),
+        static function () use ($registry): void { $registry->setMaintenanceState('protected', true); },
         'Protected Sites must not enter maintenance.',
     );
 
     expectSiteV3RegistryFailure(
-        static fn (): null => $registry->replaceDocuments([$document('duplicate'), $document('duplicate')]),
+        static function () use ($registry, $document): void { $registry->replaceDocuments([$document('duplicate'), $document('duplicate')]); },
         'Duplicate Site IDs must be rejected.',
     );
 
     expectSiteV3RegistryFailure(
-        static fn (): null => $registry->replaceDocuments([json_decode('{"schema_version":2}', false, 512, JSON_THROW_ON_ERROR)]),
+        static function () use ($registry): void { $registry->replaceDocuments([json_decode('{"schema_version":2}', false, 512, JSON_THROW_ON_ERROR)]); },
         'Legacy documents must not enter the V3 registry.',
     );
 
