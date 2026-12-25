@@ -1,0 +1,34 @@
+name: One-time Composer mailer lock refresh
+
+on:
+  push:
+    branches:
+      - integration/reconcile-multiplatform-maintenance
+    paths:
+      - tools/composer-mailer-lock.request
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integration/reconcile-multiplatform-maintenance
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: composer:v2
+          coverage: none
+      - name: Resolve Symfony Mailer dependencies
+        run: composer update symfony/mailer --with-all-dependencies --no-interaction --prefer-dist --no-scripts
+      - name: Commit generated lock file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          git commit -m "build(mail): lock Symfony Mailer dependencies"
+          git push origin HEAD:integration/reconcile-multiplatform-maintenance
