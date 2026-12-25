@@ -82,6 +82,9 @@ jobs:
       - name: Install locked dependencies
         run: composer install --no-interaction --prefer-dist --no-scripts
 
+      - name: Verify multiplatform application path resolution
+        run: php tests/Integration/application_path_resolution.php
+
       - name: Verify mailing persistence, verification and templates
         run: php tests/Integration/mailing_database.php
 

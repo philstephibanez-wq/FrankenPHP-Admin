@@ -21,7 +21,7 @@ final class OperationJournalService
 
     public function getRecent(int $limit = 20): array
     {
-        $path = rtrim($this->deployPath, '/\\\\') . '/operations.jsonl';
+        $path = rtrim($this->deployPath, '/\\') . DIRECTORY_SEPARATOR . 'operations.jsonl';
 
         if (!is_file($path) || !is_readable($path)) {
             return [];

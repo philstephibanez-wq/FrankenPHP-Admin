@@ -37,7 +37,7 @@ final class SiteDeploymentService
             throw new RuntimeException('Disponibilité demandée non autorisée.');
         }
 
-        $lock = fopen(rtrim($this->deployPath, '/\\\\') . '/application.lock', 'c');
+        $lock = fopen(rtrim($this->deployPath, '/\\') . DIRECTORY_SEPARATOR . 'application.lock', 'c');
         if ($lock === false) {
             throw new RuntimeException('Verrou de déploiement inaccessible.');
         }
@@ -175,7 +175,7 @@ final class SiteDeploymentService
 
     private function appendJournal(array $event): void
     {
-        $path = rtrim($this->deployPath, '/\\\\') . '/operations.jsonl';
+        $path = rtrim($this->deployPath, '/\\') . DIRECTORY_SEPARATOR . 'operations.jsonl';
         $json = json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
         $written = file_put_contents($path, $json, FILE_APPEND | LOCK_EX);
         if ($written !== strlen($json)) {
