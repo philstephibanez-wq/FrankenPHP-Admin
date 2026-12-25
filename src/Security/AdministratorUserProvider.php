@@ -10,13 +10,13 @@ use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
-final readonly class AdministratorUserProvider implements UserProviderInterface
+final readonly class AdministratorUserProvider implements AttributesBasedUserProviderInterface
 {
     public function __construct(private IdentityAccountStore $accounts)
     {
     }
 
-    public function loadUserByIdentifier(string $identifier): UserInterface
+    public function loadUserByIdentifier(string $identifier, array $attributes = []): UserInterface
     {
         $identity = $this->accounts->findByProvider('google', $identifier);
 
@@ -25,6 +25,9 @@ final readonly class AdministratorUserProvider implements UserProviderInterface
             || ($identity['status'] ?? null) !== 'ACTIVE'
             || !(bool) ($identity['email_verified'] ?? false)
             || !(bool) ($identity['provider_email_verified'] ?? false)
+            || !is_string($attributes['email'] ?? null)
+            || filter_var($attributes['email'], FILTER_VALIDATE_EMAIL) === false
+            || ($attributes['email_verified'] ?? false) !== true
         ) {
             $exception = new UserNotFoundException('Administrateur non autorisé.');
             $exception->setUserIdentifier($identifier);
