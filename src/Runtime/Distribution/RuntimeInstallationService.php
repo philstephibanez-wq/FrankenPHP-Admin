@@ -82,6 +82,9 @@ final readonly class RuntimeInstallationService
         ])), 0, 32);
         $targetDirectory = $root . DIRECTORY_SEPARATOR . 'runtime-' . $identity;
 
+        if (is_link($targetDirectory)) {
+            throw new RuntimeException('La cible runtime est un lien symbolique ; installation refusée.');
+        }
         if (is_dir($targetDirectory)) {
             return $this->verifyExisting($targetDirectory, $fileDigests, $isWindows, $inspection->artifactDigest);
         }
