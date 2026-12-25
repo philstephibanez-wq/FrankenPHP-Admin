@@ -13,6 +13,7 @@ final readonly class AdministratorUser implements UserInterface
         private string $email,
         private ?string $displayName,
         private string $googleSubject,
+        private ?int $mfaAuthenticatedAt = null,
     ) {
     }
 
@@ -24,9 +25,19 @@ final readonly class AdministratorUser implements UserInterface
     /** @return list<string> */
     public function getRoles(): array
     {
-        // Google authentication alone never grants administrative access.
-        // The MFA authenticator must explicitly elevate the security token.
-        return ['ROLE_ADMIN_PRE_MFA'];
+        return $this->isMfaAuthenticated() ? ['ROLE_ADMIN'] : ['ROLE_ADMIN_PRE_MFA'];
+    }
+
+    public function isMfaAuthenticated(): bool
+    {
+        return $this->mfaAuthenticatedAt !== null
+            && $this->mfaAuthenticatedAt <= time()
+            && $this->mfaAuthenticatedAt >= time() - 28_800;
+    }
+
+    public function getMfaAuthenticatedAt(): ?int
+    {
+        return $this->mfaAuthenticatedAt;
     }
 
     public function getGoogleSubject(): string
