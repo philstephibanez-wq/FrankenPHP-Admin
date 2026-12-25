@@ -2,165 +2,123 @@
 
 **Statut :** contrat fonctionnel de référence  
 **Périmètre :** FrankenPHP Admin  
-**Principe directeur :** FrankenPHP Admin pilote les états de maintenance ; chaque site conserve son mécanisme d'application et sa page de maintenance propres.
+**Contrat HTTP :** `frankenphp-admin-maintenance-v1`
 
-## 1. Objectif
+## 1. Objectif et responsabilité
 
-FrankenPHP Admin doit permettre à un administrateur de consulter, activer et désactiver la maintenance de chaque site depuis une interface centralisée, sans imposer une page de maintenance commune à tous les sites.
+FrankenPHP Admin est l'autorité qui décide si un site est en maintenance. Il applique cet état au niveau de l'infrastructure d'hébergement, via la configuration Caddy. Tous les sites administrés suivent le même contrat HTTP ; aucun adaptateur applicatif spécifique n'est requis.
 
-La centralisation porte sur le pilotage, l'observation, la journalisation et la vérification des opérations. Elle ne porte pas sur l'identité visuelle ni sur l'implémentation interne de la page de maintenance.
+Le site hébergé reste responsable du contenu de sa page de maintenance et de son identité visuelle. Il doit respecter le contrat standard. La maintenance n'est donc pas une fonctionnalité facultative du modèle : chaque site doit fournir son endpoint de présentation.
 
-## 2. Modèle des sites
+## 2. Unité d'administration
 
-Un **site** est l'unité d'administration, de déploiement, d'exploitation et de maintenance.
+Un **site** est l'unique unité métier administrée par FrankenPHP Admin. Les domaines, virtual hosts et runtime targets sont des paramètres techniques du site. Les applications, modules, back-offices, workflows, utilisateurs et données internes restent hors du périmètre de FrankenPHP Admin.
 
-Chaque site déclare un mode de composition :
-- **MONO** : le site est constitué d'une application principale.
-- **MULTI** : le site regroupe plusieurs applications ou composants fonctionnels administrés comme un ensemble cohérent.
+## 3. Endpoint obligatoire
 
-MONO et MULTI décrivent la composition fonctionnelle du site. Ils ne déterminent pas à eux seuls le nombre de domaines, de ports, de processus, de serveurs HTTP ou de runtimes.
+Chaque virtual host administré doit rendre accessible le chemin suivant sur son propre hostname :
 
-Un site MONO peut exposer plusieurs domaines. Un site MULTI peut partager un runtime ou utiliser plusieurs runtimes/processus/endpoints. Ces éléments doivent être déclarés selon le déploiement réel ; ils ne sont jamais déduits du seul type MONO/MULTI.
+```http
+GET /.well-known/frankenphp-admin/maintenance
+```
 
-### 2.1 Exemple de référence : EZStudio
+Règles du endpoint :
 
-EZStudio est **un seul site de type MULTI**, et non trois sites indépendants :
-- **EZScore** : application principale destinée aux utilisateurs, avec son back-office utilisateurs ;
-- **Orchestrator** : back-office d'administration et d'orchestration ;
-- **LAB** : back-office d'administration et laboratoire d'analyse.
+- réponse HTTP `200 OK` lorsque le endpoint est appelé directement ;
+- fichier statique obligatoire : `<site-root>/.well-known/frankenphp-admin/maintenance.html` ; Caddy le sert directement sous le chemin public sans passer par PHP ;
+- contenu HTML autonome, propre au site, avec ses ressources intégrées ou accessibles pendant la maintenance ;
+- en-tête `Content-Type: text/html; charset=utf-8` ;
+- en-tête `Cache-Control: no-store` ;
+- aucune authentification visiteur ;
+- aucune redirection vers le endpoint lui-même ;
+- aucun changement d'état déclenché par cette requête ;
+- réponse rapide et indépendante des services applicatifs susceptibles d'être arrêtés.
 
-La maintenance globale d'EZStudio doit être pilotée au niveau du site et couvrir les composants inclus dans son périmètre déclaré. La composition et les dépendances techniques exactes doivent être vérifiées sur le déploiement réel.
+Le endpoint est une page de présentation, pas une API de commande. Il ne doit pas exposer de secrets ni d'informations internes.
 
-### 2.2 Démonstration FrankenPHP Admin
+Les virtual hosts d'un même site doivent présenter une page cohérente. Un endpoint absent ou non conforme rend le site non conforme au contrat et doit être signalé dans l'inventaire.
 
-La démonstration intégrée de FrankenPHP Admin est un site **MONO** indépendant. Elle fait partie intégrante du produit et de chaque livraison publique : application exécutable, ressources, configuration et documentation. Elle ne doit pas être supprimée ou rendue facultative au motif qu'elle est une démonstration.
+## 4. Activation et traitement des requêtes
 
-## 3. Responsabilités
+FrankenPHP Admin conserve l'état désiré de maintenance et génère la configuration Caddy correspondante. L'application n'active ni ne désactive elle-même le mode.
+
+Quand la maintenance est active :
+
+1. Le chemin standard `/.well-known/frankenphp-admin/maintenance` reste accessible directement et n'est jamais intercepté.
+2. Les requêtes de navigation acceptant `text/html` sont redirigées temporairement vers ce chemin avec HTTP `302 Found`.
+3. Les autres requêtes reçoivent HTTP `503 Service Unavailable`, sans redirection, avec `Retry-After` lorsque la durée estimée est connue.
+4. Les réponses de maintenance ne doivent pas être mises en cache.
+5. Les règles de maintenance s'appliquent à tous les chemins du virtual host, sauf les exclusions techniques explicitement définies et documentées (endpoint lui-même et contrôles indispensables).
+
+La redirection est réservée à la présentation HTML. Une API ou une requête non HTML ne doit jamais être convertie en navigation HTML. Les méthodes non sûres (POST, PUT, PATCH, DELETE) ne sont jamais redirigées : elles reçoivent une réponse 503.
+
+La désactivation retire la règle d'interception et rétablit le routage normal du site. Elle ne modifie pas le code ou la configuration interne de l'application.
+
+## 5. Responsabilités
 
 ### FrankenPHP Admin
 
-FrankenPHP Admin est responsable de :
-- présenter l'état de maintenance de chaque site ;
-- demander l'activation ou la désactivation de la maintenance ;
-- invoquer le mécanisme déclaré par le site via un adaptateur/contrat explicite ;
-- vérifier le résultat effectif de l'opération ;
-- journaliser la demande, son exécution, son résultat et les erreurs ;
-- distinguer l'état confirmé, l'état désactivé, l'état inconnu et l'état en erreur ;
-- empêcher qu'une opération visant un site soit appliquée à un autre site.
+- décide et mémorise l'état désiré de maintenance par site ;
+- génère et valide les règles Caddy pour chacun des virtual hosts du site ;
+- préserve l'accès direct à l'endpoint standard ;
+- applique les réponses 302/503 selon le type de requête ;
+- vérifie après application le comportement HTTP observé ;
+- distingue état désiré, opération et état observé ;
+- journalise les transitions et leurs résultats ;
+- empêche qu'une règle soit appliquée à un autre site.
 
-### Site administré
+### Site hébergé
 
-Chaque site est responsable de :
-- déclarer son mécanisme d'activation et de désactivation ;
-- fournir ou désigner sa propre page de maintenance et ses ressources ;
-- définir les conditions dans lesquelles la maintenance est considérée effective ;
-- préserver son identité visuelle, son contenu et ses règles d'accès ;
-- laisser accessibles, lorsque cela est prévu, les points de santé ou d'administration indispensables au contrôle.
+- implémente le endpoint standard sur chacun de ses virtual hosts ;
+- fournit son propre HTML et ses ressources ;
+- garantit que cette page reste disponible lorsque le reste de l'application est indisponible ;
+- ne décide pas de l'état global de maintenance ;
+- ne redirige pas le endpoint vers lui-même.
 
-FrankenPHP Admin ne doit pas remplacer la page propre au site par une page générique.
+Aucun framework, langage, routeur ou template particulier n'est imposé. L'application peut être développée avec la technologie de son choix, à condition de respecter le contrat HTTP.
 
-## 4. Contrat de maintenance par site
+## 6. Vérification et états
 
-Chaque définition de site doit déclarer une configuration de maintenance explicite. Le contrat logique couvre au minimum :
-- **identifiant du mécanisme** : type/adaptateur utilisé ;
-- **activation** : opération permettant de demander la maintenance ;
-- **désactivation** : opération permettant de demander le retour au fonctionnement normal ;
-- **lecture d'état** : moyen de connaître l'état effectif ;
-- **vérification** : contrôle indépendant du résultat attendu ;
-- **page de maintenance** : référence vers la page ou le mécanisme de rendu propre au site ;
-- **périmètre** : site entier ou composants explicitement inclus ;
-- **préconditions et erreurs** : conditions d'exécution, délais, erreurs et comportement en cas d'indisponibilité.
+Après activation, FrankenPHP Admin vérifie au minimum :
 
-Les commandes et paramètres doivent être validés, limités au site ciblé et exécutés avec le moindre privilège. Aucun shell arbitraire ou chemin fourni librement par une requête utilisateur ne doit être exécuté.
+- que le endpoint standard répond directement en HTTP 200 ;
+- que son type de contenu est HTML ;
+- qu'une requête HTML ordinaire est redirigée vers le chemin standard ;
+- qu'une requête non HTML reçoit HTTP 503 sans redirection ;
+- qu'une méthode non sûre n'est pas redirigée ;
+- que le chemin standard ne boucle pas.
 
-Une configuration absente ou invalide ne doit jamais être interprétée comme une autorisation d'utiliser une page générique ou de modifier directement le site.
+Après désactivation, une requête de contrôle doit confirmer que le routage normal est rétabli. Un simple succès de commande Caddy ne suffit pas.
 
-## 5. Cycle d'une opération
+États de maintenance : `enabled`, `disabled`, `unknown`, `error`.  
+États d'opération : `pending`, `running`, `succeeded`, `failed`.
 
-Une demande d'activation ou de désactivation suit le cycle suivant :
-1. identifier le site et charger sa configuration déclarée ;
-2. vérifier que le mécanisme est configuré et que les préconditions sont satisfaites ;
-3. enregistrer l'opération et son état initial connu ;
-4. exécuter l'action via l'adaptateur du site ;
-5. relire l'état effectif et vérifier le résultat ;
-6. enregistrer le résultat, les horodatages et les erreurs ;
-7. présenter un état confirmé uniquement si la vérification a réussi.
+L'état demandé et l'état observé restent distincts. Toute vérification impossible laisse l'état observé à `unknown` ou `error`, jamais implicitement confirmé.
 
-États d'opération recommandés : **pending**, **running**, **succeeded**, **failed**.
-
-États de maintenance présentés : **enabled**, **disabled**, **unknown**, **error**, avec distinction entre état demandé et état observé lorsque nécessaire.
-
-Une action échouée ou non vérifiable ne doit jamais être présentée comme réussie. Les opérations doivent être idempotentes autant que possible et protégées contre les doubles exécutions concurrentes.
-
-## 6. Maintenance d'un site MULTI
-
-La maintenance d'un site MULTI est pilotée au niveau du site, avec un périmètre explicite.
-- Une commande « activer la maintenance du site » vise l'ensemble des applications/composants déclarés dans ce périmètre.
-- Les composants peuvent nécessiter des mécanismes techniques distincts.
-- FrankenPHP Admin orchestre ces mécanismes sans supposer qu'un composant correspond à un site, un port ou un runtime distinct.
-- L'état global est calculé à partir des états observés des composants.
-- Si les composants ne sont pas tous dans l'état attendu, l'état global est partiel ou en erreur ; il ne doit pas être affiché comme confirmé.
-- L'ordre d'exécution, les dépendances, les contrôles de santé et les éventuelles compensations doivent être définis par la configuration et l'adaptateur du site.
-
-L'interface peut également exposer le détail par composant, sans transformer ces composants en sites indépendants.
-
-## 7. Page de maintenance propre à chaque site
-
-La page de maintenance est une propriété du site administré.
-- EZStudio utilise sa page de maintenance native.
-- La démonstration FrankenPHP Admin utilise sa propre page.
-- Tout autre site utilise sa propre page ou son propre mécanisme déclaré.
-- Aucun habillage, logo, texte ou template commun ne doit être imposé.
-- FrankenPHP Admin peut afficher un lien ou une indication vers la page déclarée, mais ne doit pas en réécrire le contenu.
-
-Le rendu de la page et l'état de maintenance sont deux responsabilités liées mais distinctes : déclarer une page ne prouve pas que la maintenance est activée, et activer la maintenance ne prouve pas que la page est correctement servie. Les deux doivent être vérifiés selon les capacités du site.
-
-## 8. Sécurité, traçabilité et fiabilité
+## 7. Sécurité et fiabilité
 
 - Le processus web ne fonctionne pas avec les privilèges root/administrateur.
-- Les actions privilégiées passent par des adaptateurs et commandes dédiés, à périmètre restreint.
-- Les entrées sont validées et les chemins/références sont confinés au site déclaré.
-- Les secrets ne sont jamais stockés dans le dépôt ni exposés dans l'interface ou les journaux.
-- Toute transition est journalisée avec site, action, initiateur, dates, résultat et diagnostic expurgé des secrets.
-- Les opérations concurrentes sur un même site sont contrôlées.
-- Une panne de FrankenPHP Admin ne doit pas laisser croire que l'état a changé.
-- Les états non vérifiables restent **unknown** ou **error**, jamais implicitement **disabled**.
+- Aucune commande arbitraire ni aucun chemin fourni par une requête HTTP n'est exécuté.
+- Les règles Caddy sont générées depuis des déclarations validées.
+- Les opérations sont journalisées et protégées contre les doubles exécutions concurrentes.
+- Les changements de configuration sont validés avant application.
+- Une ressource Caddy partagée fait l'objet d'une analyse d'impact avant toute opération disruptive.
+- Une page de maintenance ne doit pas révéler de données sensibles.
 
-## 9. Protection de la plateforme EZStudio pendant l'intégration
+## 8. Démonstration et conformité
 
-L'intégration EZStudio doit commencer par une phase d'inspection en lecture seule.
+La démonstration FrankenPHP Admin est un site standard et doit implémenter exactement le même endpoint. Elle est livrée dans chaque distribution publique.
 
-Aucune modification de la plateforme EZStudio (code, configuration, données, permissions, services, processus, ports ou déploiement) ne peut être effectuée sans autorisation explicite préalable de son propriétaire.
+Tout nouveau site doit satisfaire le contrat avant que le contrôle centralisé de maintenance soit activé pour lui. Il n'existe pas de mode `none` ni de mécanisme applicatif de remplacement implicite.
 
-Si le fonctionnement standard de FrankenPHP Admin exige une adaptation côté EZStudio :
-1. documenter pourquoi elle est indispensable ;
-2. identifier précisément les fichiers, paramètres, services et impacts concernés ;
-3. proposer les alternatives qui ne modifient pas EZStudio ;
-4. attendre un **GO explicite** avant toute modification.
+## 9. Critères d'acceptation
 
-L'autorisation de travailler sur le dépôt FrankenPHP Admin ne vaut pas autorisation de modifier le dépôt ou l'installation EZStudio.
-
-## 10. Critères d'acceptation
-
-- [ ] Un site MONO et un site MULTI peuvent être déclarés sans règle codée en dur pour un nom de site.
-- [ ] Chaque site configure son propre adaptateur et sa propre page de maintenance.
-- [ ] L'activation et la désactivation sont disponibles depuis l'administration centrale.
-- [ ] L'état observé est vérifié après chaque action.
-- [ ] Les états inconnu, partiel et erreur sont représentés sans faux succès.
-- [ ] La maintenance globale d'un site MULTI couvre son périmètre déclaré.
-- [ ] Le détail des composants d'un site MULTI est consultable sans les transformer en sites autonomes.
-- [ ] La page propre à chaque site est préservée.
-- [ ] Les opérations sont journalisées, sécurisées et protégées contre les conflits.
-- [ ] La démonstration intégrée reste un site MONO livré avec le produit.
-- [ ] L'intégration EZStudio est réalisée sans modification de la plateforme tant qu'aucun GO explicite n'a été donné.
-
-## 11. Hors périmètre de ce contrat
-
-Ce contrat ne fixe pas à lui seul :
-- les ports ou domaines de chaque application ;
-- le nombre de runtimes ou de processus ;
-- la technologie exacte d'activation de maintenance d'un site ;
-- l'ordre technique des opérations propres à un déploiement ;
-- la structure physique définitive des entités et tables.
-
-Ces choix doivent être établis après audit du code et du déploiement, puis traduits en contrats techniques testables.
+- [ ] L'état de maintenance est décidé et piloté par FrankenPHP Admin.
+- [ ] Chaque virtual host fournit le endpoint standard.
+- [ ] La page reste propre au site et disponible indépendamment du fonctionnement normal de l'application.
+- [ ] Les navigations HTML sont redirigées temporairement vers la page.
+- [ ] Les API et requêtes non HTML reçoivent HTTP 503 sans redirection.
+- [ ] Les méthodes non sûres ne sont jamais redirigées.
+- [ ] L'endpoint ne provoque aucune boucle et reste accessible pendant la maintenance.
+- [ ] Les états observés sont vérifiés après activation et désactivation.
+- [ ] La démonstration respecte le même contrat.
