@@ -116,4 +116,4 @@ $expectStatus('POST /admin/logout anonyme', $logoutAnonymous, [
     Response::HTTP_FORBIDDEN,
 ]);
 
-fwrite(STDOUT, "Tests HTTP Symfony administrateur réussis : login public, alias historiques, refus anonyme dashboard/MFA/logout et méthode POST de déconnexion.\\n");
+fwrite(STDOUT, "Tests HTTP Symfony administrateur réussis : login public, alias historiques, refus anonyme dashboard/MFA/logout et méthode POST de déconnexion." . PHP_EOL);
