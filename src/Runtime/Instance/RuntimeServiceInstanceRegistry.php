@@ -104,6 +104,7 @@ final readonly class RuntimeServiceInstanceRegistry
         }
 
         if (!is_array($document)
+            || array_diff(array_keys($document), ['schema_version', 'instances']) !== []
             || ($document['schema_version'] ?? null) !== self::SCHEMA_VERSION
             || !is_array($document['instances'] ?? null)
             || !array_is_list($document['instances'])) {
@@ -115,6 +116,12 @@ final readonly class RuntimeServiceInstanceRegistry
         foreach ($document['instances'] as $entry) {
             if (!is_array($entry)) {
                 throw new RuntimeException('Entrée invalide dans le registre Service Instance.');
+            }
+            if (array_diff(
+                array_keys($entry),
+                ['id', 'runtime_target_id', 'runtime_target_reference', 'runtime_id', 'adapter', 'locator', 'registered_at'],
+            ) !== []) {
+                throw new RuntimeException('Propriété inconnue dans une entrée Service Instance.');
             }
             try {
                 $instance = RuntimeServiceInstance::fromArray($entry);
