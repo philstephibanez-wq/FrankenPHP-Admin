@@ -63,7 +63,8 @@ final readonly class AdministratorMfaController
         }
 
         $code = strtoupper(trim((string) $request->request->get('code', '')));
-        $valid = preg_match('/^[0-9]{6}$/D', $code) === 1
+        $factor = preg_match('/^[0-9]{6}$/D', $code) === 1 ? 'totp' : 'recovery_code';
+        $valid = $factor === 'totp'
             ? $this->mfa->verifyCode($user->getUserIdentifier(), $code)
             : $this->mfa->consumeRecoveryCode($user->getUserIdentifier(), $code);
 
@@ -87,7 +88,7 @@ final readonly class AdministratorMfaController
             'main',
             $authenticatedUser->getRoles(),
         ));
-        $this->audit->record($user->getUserIdentifier(), 'admin.authentication.mfa.completed', ['factor' => 'totp']);
+        $this->audit->record($user->getUserIdentifier(), 'admin.authentication.mfa.completed', ['factor' => $factor]);
 
         return new RedirectResponse($this->urlGenerator->generate('admin_dashboard'));
     }

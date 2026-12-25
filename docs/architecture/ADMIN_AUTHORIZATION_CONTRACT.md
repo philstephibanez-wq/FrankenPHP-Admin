@@ -4,9 +4,9 @@
 
 Document de cadrage issu de l'audit du commit `0d1f0acb1414cd74fde1c1de6e06511dbdd05701` de la branche `integration/reconcile-multiplatform-maintenance`.
 
-**État actuel : accès administrateur fermé par défaut.** Symfony Security Bundle et un firewall principal sont désormais déclarés. La règle `access_control` n'autorise publiquement que le handshake OIDC personnel Google et sa déconnexion CSRF ; toutes les autres routes exigent `ROLE_ADMIN`. Aucun authenticator ni principal administrateur n'étant encore implémenté, aucune session ne peut actuellement satisfaire ce rôle. Le dashboard est donc volontairement inaccessible jusqu'à l'achèvement de l'authentification administrateur.
+**État actuel : authentification Google et MFA TOTP raccordées, mais ouverture opérationnelle encore conditionnée aux secrets et validations de déploiement.** Le firewall utilise l'authenticator OIDC natif de Symfony 8.2 et un provider DBAL propriétaire. Google authentifie uniquement les comptes administrateurs pré-provisionnés liés par `sub`. Le principal reste `ROLE_ADMIN_PRE_MFA` jusqu'à validation TOTP ou consommation d'un code de récupération. Le dashboard exige toujours `ROLE_ADMIN`.
 
-Ce document définit les conditions préalables à l'ouverture du CRUD Site Model V3. La politique de refus par défaut est en place ; le principal, l'authenticator, les permissions fines, les contrôles au niveau des services, l'audit et la MFA restent à implémenter.
+Le CRUD Site Model V3 demeure fermé tant que les tests HTTP, les permissions fines, les contrôles au niveau des services, l'audit global et les validations HTTPS/proxy n'ont pas été achevés.
 
 ## 1. Constat vérifié
 
@@ -143,33 +143,53 @@ Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTT
 
 ## 7. État de progression
 
-- [x] Symfony Security Bundle activé dans le Kernel.
-- [x] Firewall principal lazy.
-- [x] Whitelist publique limitée aux routes OIDC personnelles Google et à la déconnexion protégée par CSRF.
-- [x] Toutes les autres routes protégées par `ROLE_ADMIN`.
-- [x] Test de contrat de la politique de refus par défaut.
-- [ ] Principal administrateur DBAL et provider Symfony.
-- [ ] Authenticator Google OIDC administrateur.
-- [ ] Étape MFA obligatoire et récupération.
-- [ ] Permissions fines, voters et contrôles au niveau des services.
-- [ ] Audit, limitation de débit et tests HTTP.
-- [ ] Réouverture contrôlée du dashboard après validation.
+- [x] Symfony Security Bundle et firewall principal.
+- [x] Politique d'accès fail-closed.
+- [x] Provider administrateur DBAL basé sur le sujet Google `sub` et les claims vérifiés.
+- [x] Authenticator natif `oidc_login` Symfony 8.2, Authorization Code + PKCE, callback et route de démarrage.
+- [x] Page de connexion et redirection après OIDC vers l'étape MFA.
+- [x] Principal pré-MFA distinct du principal administrateur complet.
+- [x] Enrôlement TOTP RFC 6238, secret chiffré libsodium et clé dédiée obligatoire.
+- [x] Challenge TOTP et codes de récupération à usage unique.
+- [x] Rotation de session après validation MFA et expiration de l'élévation après huit heures.
+- [x] Rate limiting DBAL des challenges et des opérations de récupération.
+- [x] Journal d'audit DBAL pour le cycle de vie MFA.
+- [x] Tests PHPUnit unitaires du principal, du TOTP, de l'anti-rejeu et du rate limiting ajoutés.
+- [ ] Génération QR code d'enrôlement.
+- [ ] Tests HTTP Symfony de bout en bout et vérification du cookie/session.
+- [ ] Révocation administrative de sessions et invalidation globale après suspension.
+- [ ] Rôles et permissions fines, voters et contrôles au niveau des services.
+- [ ] Audit de toutes les opérations privilégiées et propagation de l'initiateur dans Messenger.
+- [ ] Validation CI du HEAD courant, HTTPS et proxy de production.
+- [ ] Réouverture contrôlée du dashboard puis du CRUD Site V3.
 
-## 8. Principal administrateur et socle MFA TOTP
+## 8. Implémentation de l'authentification administrateur
 
-Le provider DBAL `AdministratorUserProvider` résout exclusivement un sujet Google déjà lié à un compte interne de type `ADMINISTRATOR`, actif, dont l'adresse interne et l'adresse retournée par Google sont vérifiées. Il ne provisionne aucun compte et ne recherche jamais par adresse e-mail.
+Le firewall `main` utilise `oidc_login` natif de Symfony 8.2 avec l'issuer Google, le scope `openid email`, l'identifiant `sub`, PKCE et le callback `/oidc/callback`. Le démarrage est `/admin/login/oidc/start`. Le provider applicatif reçoit les claims OIDC et exige un `email` valide ainsi que `email_verified=true`. Il recherche exclusivement une liaison Google déjà provisionnée et un compte `ADMINISTRATOR` actif dont l'adresse interne est vérifiée.
 
-Le principal produit par ce provider porte uniquement `ROLE_ADMIN_PRE_MFA`. Une authentification Google ne donne donc pas accès au dashboard et ne satisfait pas `ROLE_ADMIN`. L'élévation devra être effectuée par le parcours MFA après validation du facteur.
+Le compte administrateur doit être provisionné explicitement dans `fpa_identity_accounts` puis lié au `sub` Google dans `fpa_identity_provider_links`. Aucun compte n'est créé automatiquement et aucune fusion par e-mail n'est réalisée.
 
-Le service `AdministratorMfaService` et la commande `app:identity:setup` fournissent le socle DBAL TOTP :
-- secret aléatoire Base32 de 160 bits ;
-- chiffrement authentifié avec libsodium secretbox ;
-- clé dédiée obligatoire `ADMIN_MFA_ENCRYPTION_KEY`, Base64 de 32 octets aléatoires, fournie hors dépôt ;
-- activation uniquement après validation d'un premier code RFC 6238 ;
-- fenêtre de validation limitée à un pas avant/après et anti-rejeu par persistance du dernier pas accepté ;
-- dix codes de récupération aléatoires, hachés avec `password_hash`, affichables une seule fois et consommés atomiquement ;
-- la régénération supprime les anciens codes.
+Après OIDC, le principal porte `ROLE_ADMIN_PRE_MFA`. La hiérarchie permet à `ROLE_ADMIN` de conserver l'accès aux écrans MFA, mais ne permet pas l'inverse. Les routes `/admin/mfa/*` sont accessibles au principal pré-MFA ; toutes les autres routes applicatives exigent `ROLE_ADMIN`.
 
-L'absence ou l'invalidité de la clé de chiffrement bloque l'enrôlement. Aucun secret de secours n'est utilisé.
+L'enrôlement crée un secret de 160 bits, conservé chiffré avec libsodium secretbox. La variable `ADMIN_MFA_ENCRYPTION_KEY` doit contenir le Base64 d'une clé aléatoire de 32 octets. L'absence de clé bloque l'enrôlement. La validation TOTP suit RFC 6238, utilise une fenêtre temporelle limitée et empêche le rejeu d'un pas déjà accepté. Dix codes de récupération de 128 bits sont générés, hachés et affichés une seule fois après l'enrôlement. Leur consommation est atomique.
 
-**Non encore réalisé :** contrôleurs et vues d'enrôlement/challenge, authenticator OIDC administrateur Symfony, élévation du token après MFA, limitation de débit et audit des événements MFA, tests HTTP de bout en bout. Le firewall demeure volontairement fermé.
+Une validation TOTP ou un code de récupération entraîne la rotation de l'identifiant de session et la création d'un principal `ROLE_ADMIN`. L'élévation est limitée à huit heures et disparaît au rafraîchissement du principal si le facteur n'est plus actif.
+
+Le rate limiter DBAL est indexé par un HMAC de la portée et du sujet ; les identifiants bruts ne sont pas stockés dans la table. Le journal d'audit n'accepte qu'une liste blanche de métadonnées et n'enregistre ni secret, ni code, ni jeton.
+
+### Configuration requise par environnement
+
+- `GOOGLE_OIDC_CLIENT_ID`
+- `GOOGLE_OIDC_CLIENT_SECRET`
+- `ADMIN_MFA_ENCRYPTION_KEY`
+- `APP_SECRET`
+
+Ces valeurs doivent être distinctes entre `frankenphp-admin_dev` et `frankenphp-admin_prod`, conservées hors Git et protégées par les permissions du système de fichiers. L'URI de redirection Google à enregistrer est l'URL HTTPS publique terminant par `/oidc/callback`.
+
+Génération locale d'une clé MFA :
+
+```bash
+php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
+```
+
+Le QR code, les tests HTTP, la révocation de sessions et les permissions fines ne sont pas encore livrés. Le dashboard et le CRUD Site V3 ne doivent pas être considérés comme prêts à l'exposition réseau.

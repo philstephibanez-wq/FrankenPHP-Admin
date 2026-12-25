@@ -35,24 +35,19 @@ final readonly class AdministratorMfaService
         $this->encryptionKeyBytes();
 
         $existing = $this->connection->fetchAssociative(
-            'SELECT enabled_at FROM fpa_admin_mfa_factors WHERE account_id = ?',
+            'SELECT enabled_at, secret_ciphertext FROM fpa_admin_mfa_factors WHERE account_id = ?',
             [$accountId],
         );
         if (is_array($existing) && $existing['enabled_at'] !== null) {
             throw new RuntimeException('Un facteur MFA est déjà activé pour ce compte.');
         }
 
-        $secret = $this->base32Encode(random_bytes(20));
-        $ciphertext = $this->encrypt($secret);
-        $now = $this->utcNow();
-
         if (is_array($existing)) {
-            $this->connection->update('fpa_admin_mfa_factors', [
-                'secret_ciphertext' => $ciphertext,
-                'last_accepted_step' => null,
-                'updated_at' => $now,
-            ], ['account_id' => $accountId]);
+            $secret = $this->decrypt((string) $existing['secret_ciphertext']);
         } else {
+            $secret = $this->base32Encode(random_bytes(20));
+            $ciphertext = $this->encrypt($secret);
+            $now = $this->utcNow();
             $this->connection->insert('fpa_admin_mfa_factors', [
                 'account_id' => $accountId,
                 'secret_ciphertext' => $ciphertext,
