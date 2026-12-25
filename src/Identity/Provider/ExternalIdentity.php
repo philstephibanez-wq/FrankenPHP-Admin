@@ -20,7 +20,7 @@ final readonly class ExternalIdentity
             throw new InvalidArgumentException('Identifiant de fournisseur externe invalide.');
         }
 
-        if ($subject === '' || trim($subject) !== $subject || mb_strlen($subject) > 255) {
+        if ($subject === '' || trim($subject) !== $subject || strlen($subject) > 255) {
             throw new InvalidArgumentException('Identifiant sujet externe invalide.');
         }
 
@@ -32,7 +32,7 @@ final readonly class ExternalIdentity
             throw new InvalidArgumentException('Une adresse e-mail doit être présente pour être déclarée vérifiée.');
         }
 
-        if ($displayName !== null && ($displayName === '' || mb_strlen($displayName) > 200)) {
+        if ($displayName !== null && ($displayName === '' || strlen($displayName) > 200)) {
             throw new InvalidArgumentException('Nom affiché externe invalide.');
         }
 
