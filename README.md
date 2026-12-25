@@ -195,4 +195,7 @@ Le modèle V3 est le contrat cible. Le modèle V2 est conservé uniquement comme
 
 ## Authentification et autorisation administrateur
 
+Les choix validés pour le fournisseur Google OIDC, le provisionnement fermé des administrateurs, le TOTP obligatoire, les codes de récupération et l'absence de SMS payant sont détaillés dans [les décisions d'authentification](docs/architecture/ADMIN_AUTHENTICATION_DECISIONS.md). Ce document décrit le contrat cible ; il ne signifie pas que les mécanismes sont déjà implémentés.
+
+
 Le constat de sécurité et les prérequis à toute exposition réseau ou ouverture du CRUD Site V3 sont consignés dans le [contrat d'authentification et d'autorisation administrateur](docs/architecture/ADMIN_AUTHORIZATION_CONTRACT.md). À ce stade, le dashboard et les routes de transition ne disposent pas d'une authentification applicative vérifiée ; le jeton CSRF ne remplace pas un contrôle d'identité ou de permissions. Ne pas exposer l'application à un réseau non maîtrisé avant implémentation et validation du contrat.
