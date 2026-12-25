@@ -27,3 +27,6 @@ services:
 
     App\Platform\Service\ServiceManagerInterface:
         factory: ['@App\Platform\Service\PlatformServiceManagerFactory', 'create']
+ 
+    App\Runtime\Instance\RuntimeInstanceObserverInterface:
+        alias: App\Runtime\Instance\UnavailableRuntimeInstanceObserver
