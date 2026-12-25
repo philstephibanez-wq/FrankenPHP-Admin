@@ -152,8 +152,9 @@ JSON
         $observer,
         new SiteModelV3DomainValidator(),
     );
-    $upstreams = $resolver->resolveSite($site);
-    assertRuntimeInstance(($upstreams['target-85'] ?? null) === '127.0.0.1:9085', 'Verified Runtime Target resolution failed.');
+    $resolutions = $resolver->resolveSite($site);
+    assertRuntimeInstance(($resolutions['target-85']->upstream ?? null) === '127.0.0.1:9085', 'Verified Runtime Target resolution failed.');
+    assertRuntimeInstance(($resolutions['target-85']->serviceInstanceId ?? null) === 'instance-85', 'Resolved Service Instance identity was not preserved.');
 
     $staleObservation = new RuntimeInstanceObservation(
         RuntimeServiceInstanceState::RUNNING,
