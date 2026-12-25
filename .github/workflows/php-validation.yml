@@ -93,13 +93,13 @@ jobs:
  
       - name: Validate Symfony dependency injection container
         env:
-          APP_ENV: test
-          APP_SECRET: identity-container-validation-secret
-          DATABASE_URL: sqlite:///:memory:
-          MAILER_DSN: null://null
-          MAILER_FROM_ADDRESS: noreply@example.test
-          MAILER_FROM_NAME: FrankenPHP Admin
-          MESSENGER_TRANSPORT_DSN: sync://
+          APP_ENV: "test"
+          APP_SECRET: "identity-container-validation-secret"
+          DATABASE_URL: "sqlite:///:memory:"
+          MAILER_DSN: "null://null"
+          MAILER_FROM_ADDRESS: "noreply@example.test"
+          MAILER_FROM_NAME: "FrankenPHP Admin"
+          MESSENGER_TRANSPORT_DSN: "sync://"
         run: php bin/console lint:container --env=test
 
       - name: Verify multiplatform application path resolution
