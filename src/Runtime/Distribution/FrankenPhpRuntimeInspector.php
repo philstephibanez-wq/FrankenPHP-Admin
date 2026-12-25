@@ -37,19 +37,19 @@ final readonly class FrankenPhpRuntimeInspector
         }
 
         $artifactRealPath = realpath($distribution->path);
-        $executableRealPath = realpath($executablePath);
-        if ($artifactRealPath === false || $executableRealPath === false) {
+        $executablePath = realpath($executablePath);
+        if ($artifactRealPath === false || $executablePath === false) {
             throw new RuntimeException('Le chemin de l’artefact ou du binaire FrankenPHP est invalide.');
         }
 
         if ($platform->operatingSystem === OperatingSystem::WINDOWS) {
-            $this->assertWindowsExtraction($distribution, $executableRealPath, $extraction);
-        } elseif ($executableRealPath !== $artifactRealPath || $extraction !== null) {
+            $this->assertWindowsExtraction($distribution, $executablePath, $extraction);
+        } elseif ($executablePath !== $artifactRealPath || $extraction !== null) {
             throw new RuntimeException('Sur cette plateforme, le binaire inspecté doit être exactement l’artefact attesté.');
         }
 
         return $this->probeExecutable(
-            $executableRealPath,
+            $executablePath,
             $expectedFrankenPhpVersion,
             $platform,
             $artifactDigest,
@@ -121,7 +121,7 @@ final readonly class FrankenPhpRuntimeInspector
 
     private function assertWindowsExtraction(
         AcquiredDistribution $distribution,
-        string $executableRealPath,
+        string $executablePath,
         ?VerifiedDistributionExtraction $extraction,
     ): void {
         $extractionDirectory = $extraction !== null ? realpath($extraction->directory) : false;
@@ -129,9 +129,9 @@ final readonly class FrankenPhpRuntimeInspector
             || $extractionDirectory === false
             || !is_dir($extractionDirectory)
             || !hash_equals($distribution->digest, $extraction->sourceArtifactDigest)
-            || realpath($extraction->executablePath) !== $executableRealPath
-            || basename($executableRealPath) !== 'frankenphp.exe'
-            || !str_starts_with($executableRealPath, rtrim($extractionDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+            || realpath($extraction->executablePath) !== $executablePath
+            || basename($executablePath) !== 'frankenphp.exe'
+            || !str_starts_with($executablePath, rtrim($extractionDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
             || !isset($extraction->fileDigests['frankenphp.exe'])
             || !hash_equals($extraction->fileDigests['frankenphp.exe'], $extraction->executableDigest)) {
             throw new RuntimeException('Inspection Windows refusée : extraction attestée absente ou incohérente.');
@@ -152,17 +152,17 @@ final readonly class FrankenPhpRuntimeInspector
         PlatformInfo $platform,
         string $artifactDigest,
     ): RuntimeInspection {
-        if (!is_file($executableRealPath) || !is_readable($executableRealPath)) {
+        if (!is_file($executablePath) || !is_readable($executablePath)) {
             throw new RuntimeException('Le binaire FrankenPHP à inspecter est absent ou illisible.');
         }
 
-        if ($platform->operatingSystem->value !== 'windows' && !is_executable($executableRealPath)) {
+        if ($platform->operatingSystem->value !== 'windows' && !is_executable($executablePath)) {
             throw new RuntimeException('Le binaire FrankenPHP n’est pas exécutable.');
         }
 
-        $executableDigest = 'sha256:' . hash_file('sha256', $executableRealPath);
+        $executableDigest = 'sha256:' . hash_file('sha256', $executablePath);
 
-        $versionResult = $this->processExecutor->run([$executableRealPath, 'version'], timeout: 20.0);
+        $versionResult = $this->processExecutor->run([$executablePath, 'version'], timeout: 20.0);
         if (!$versionResult->isSuccessful()) {
             throw new RuntimeException('La commande FrankenPHP version a échoué : ' . trim($versionResult->stderr));
         }
@@ -190,7 +190,7 @@ final readonly class FrankenPhpRuntimeInspector
             . '], JSON_THROW_ON_ERROR);';
 
         $phpResult = $this->processExecutor->run(
-            [$executableRealPath, 'php-cli', '-r', $phpProbe],
+            [$executablePath, 'php-cli', '-r', $phpProbe],
             timeout: 20.0,
         );
 
