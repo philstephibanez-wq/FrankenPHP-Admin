@@ -4,9 +4,9 @@
 
 Document de cadrage issu de l'audit du commit `0d1f0acb1414cd74fde1c1de6e06511dbdd05701` de la branche `integration/reconcile-multiplatform-maintenance`.
 
-**État actuel : non sécurisé pour une exposition réseau non maîtrisée.** Le dépôt ne fournit pas encore de mécanisme applicatif d'authentification ni de contrôle d'accès global. Aucune route d'administration ne doit être considérée comme protégée par le seul fait qu'elle utilise une session ou un jeton CSRF.
+**État actuel : accès administrateur fermé par défaut.** Symfony Security Bundle et un firewall principal sont désormais déclarés. La règle `access_control` n'autorise publiquement que le handshake OIDC personnel Google et sa déconnexion CSRF ; toutes les autres routes exigent `ROLE_ADMIN`. Aucun authenticator ni principal administrateur n'étant encore implémenté, aucune session ne peut actuellement satisfaire ce rôle. Le dashboard est donc volontairement inaccessible jusqu'à l'achèvement de l'authentification administrateur.
 
-Ce document définit les conditions préalables à l'ouverture du CRUD Site Model V3. Il ne prétend pas que ces contrôles sont déjà implémentés.
+Ce document définit les conditions préalables à l'ouverture du CRUD Site Model V3. La politique de refus par défaut est en place ; le principal, l'authenticator, les permissions fines, les contrôles au niveau des services, l'audit et la MFA restent à implémenter.
 
 ## 1. Constat vérifié
 
@@ -139,3 +139,18 @@ Les secrets, jetons, cookies et codes MFA ne doivent jamais apparaître dans les
 Ce document n'autorise pas la modification d'EZStudio. Il ne modifie pas les règles de protection du registre V3, le cycle de vie des services système, ni le pipeline de déploiement Caddy.
 
 Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTTP de mutation V3 ne doit être créée avant satisfaction des critères d'acceptation ci-dessus.
+
+
+## 7. État de progression
+
+- [x] Symfony Security Bundle activé dans le Kernel.
+- [x] Firewall principal lazy.
+- [x] Whitelist publique limitée aux routes OIDC personnelles Google et à la déconnexion protégée par CSRF.
+- [x] Toutes les autres routes protégées par `ROLE_ADMIN`.
+- [x] Test de contrat de la politique de refus par défaut.
+- [ ] Principal administrateur DBAL et provider Symfony.
+- [ ] Authenticator Google OIDC administrateur.
+- [ ] Étape MFA obligatoire et récupération.
+- [ ] Permissions fines, voters et contrôles au niveau des services.
+- [ ] Audit, limitation de débit et tests HTTP.
+- [ ] Réouverture contrôlée du dashboard après validation.
