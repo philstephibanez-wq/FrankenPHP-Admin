@@ -16,7 +16,14 @@ use stdClass;
  */
 final class SiteModelV2ToV3Mapper
 {
-    public function map(stdClass $document, bool $acceptLegacyMaintenanceMigration = false): stdClass
+    /**
+     * @param array<string, string> $documentRoots VirtualHost ID => explicitly approved absolute document root.
+     */
+    public function map(
+        stdClass $document,
+        bool $acceptLegacyMaintenanceMigration = false,
+        array $documentRoots = [],
+    ): stdClass
     {
         if (($document->schema_version ?? null) !== 2) {
             throw new InvalidArgumentException('Seul un document Site Model V2 peut être migré.');
@@ -104,6 +111,16 @@ final class SiteModelV2ToV3Mapper
                 ));
             }
 
+            $virtualHostId = $virtualHost->id ?? null;
+            if (!is_string($virtualHostId) || !isset($documentRoots[$virtualHostId])
+                || !is_string($documentRoots[$virtualHostId]) || trim($documentRoots[$virtualHostId]) === '') {
+                throw new InvalidArgumentException(sprintf(
+                    'Migration du VirtualHost "%s" impossible : document_root doit être fourni explicitement.',
+                    is_string($virtualHostId) ? $virtualHostId : '[identifiant invalide]'
+                ));
+            }
+
+            $virtualHost->document_root = $documentRoots[$virtualHostId];
             $target->type = 'runtime';
             $target->id = $targetId;
             $virtualHost->target = $target;
