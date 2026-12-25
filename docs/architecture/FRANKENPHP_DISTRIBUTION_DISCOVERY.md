@@ -198,6 +198,17 @@ The `DistributionAcquisitionService` adds a separate staging operation:
 
 The checksum check establishes consistency with the digest returned by GitHub's release API. The separate `GitHubAttestationVerifier` verifies signed SLSA provenance, constrains the signer workflow by platform and checks that its subject references the exact staged artifact digest.
 
-`FrankenPhpRuntimeInspector` now inspects direct native executables and Windows executables extracted through `WindowsDistributionExtractor`. It records the actual embedded PHP version and extensions. The Windows extraction is tied to the attested ZIP digest and produces a per-file digest manifest.
+`FrankenPhpRuntimeInspector` inspects direct native executables and Windows executables extracted through `WindowsDistributionExtractor`. It records the actual embedded PHP version and extensions. The Windows extraction is tied to the attested ZIP digest and produces a per-file digest manifest.
 
-The provider currently examines the latest release only, not historical releases or Docker manifests. The Windows extraction and inspection code has focused unit tests, but PHPUnit and actual Windows/Debian execution have not yet been run in this development step. No runtime installation or registry registration is implemented. Candidates therefore remain non-selectable until installation and registration are complete.
+`RuntimeInstallationService` performs the explicit file installation after inspection:
+- accepts only a `RuntimeInspection` marked `ATTESTATION_VERIFIED`;
+- checks the executable digest again and, for Windows, checks every extracted file against the attested extraction manifest;
+- copies the complete Windows runtime directory (executable and DLLs), or the native executable on Linux/macOS, into an application-selected runtime root;
+- uses a unique temporary directory and same-volume rename for promotion;
+- derives a deterministic destination from the artifact/executable identity and refuses symlink targets, unexpected files or modified existing installations;
+- is idempotent when the existing destination exactly matches the expected manifest;
+- sets the executable bit for native Unix binaries and verifies copied digests before promotion.
+
+The service does not register the installed runtime, modify `PATH`, alter Caddy configuration or manage OS services. The caller must re-inspect the installed executable and then register that installed path. A failure during copying removes the temporary directory and leaves existing runtime installations unchanged.
+
+The provider currently examines the latest release only, not historical releases or Docker manifests. PHPUnit and actual Windows/Debian execution have not yet been run in this development step. Runtime file installation is implemented as an explicit service, but end-to-end installation, post-install inspection and registry integration remain to be completed.
