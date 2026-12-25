@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frankenphp-admin.example/schemas/runtime-service-instances-v1.schema.json",
+  "title": "FrankenPHP Admin Runtime Service Instance Registry V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "instances"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "instances": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/instance" }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+    },
+    "instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "runtime_target_id",
+        "runtime_target_reference",
+        "runtime_id",
+        "adapter",
+        "locator",
+        "registered_at"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "runtime_target_id": { "$ref": "#/$defs/identifier" },
+        "runtime_target_reference": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "runtime_id": { "type": "string", "pattern": "^runtime-[a-f0-9]{32}$" },
+        "adapter": { "$ref": "#/$defs/identifier" },
+        "locator": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "registered_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
