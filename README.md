@@ -169,3 +169,12 @@ La licence MIT autorise l'utilisation, la modification et la redistribution, y c
 ---
 
 **Dépôt :** [philstephibanez-wq/FrankenPHP-Admin](https://github.com/philstephibanez-wq/FrankenPHP-Admin)
+
+
+## Installation multiplateforme et mises à jour
+
+Le contrat de travail des installateurs Linux/WSL et Windows, de la sélection des distributions PHP FrankenPHP et du registre local des runtimes est documenté dans [Installation multiplateforme](docs/INSTALLATION_MULTIPLATEFORME.md). Son état d'implémentation et ses critères de validation sont suivis dans [l'issue #7](https://github.com/philstephibanez-wq/FrankenPHP-Admin/issues/7).
+
+La détection des nouvelles versions de FrankenPHP Admin est suivie séparément dans [l'issue #8](https://github.com/philstephibanez-wq/FrankenPHP-Admin/issues/8). La détection et l'installation d'une mise à jour sont deux opérations distinctes ; aucune mise à jour automatique n'est prévue.
+
+Ces fonctions restent en développement tant que les scripts, contrôles et tests Windows/Linux ne sont pas livrés et validés.
