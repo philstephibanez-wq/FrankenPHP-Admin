@@ -96,7 +96,7 @@ jobs:
 
       - name: Verify administrator security policy
         run: php tests/Integration/admin_security_policy.php
-
+\n      - name: Verify administrator HTTP security boundaries\n        run: php tests/Integration/admin_http_security.php\n
       - name: Boot Symfony dependency injection container
         env:
           APP_ENV: "test"
