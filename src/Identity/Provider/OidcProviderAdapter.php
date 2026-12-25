@@ -6,6 +6,7 @@ namespace App\Identity\Provider;
 
 use JsonException;
 use RuntimeException;
+use App\\Identity\\Provider\\TokenEndpointAuthenticationMethod;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Throwable;
 
@@ -70,20 +71,28 @@ final readonly class OidcProviderAdapter implements ExternalIdentityProviderInte
         $this->assertOpaqueValue($nonce ?? '', 'nonce');
 
         $metadata = $this->discover();
-        $response = $this->requestJson(
-            'POST',
-            $metadata['token_endpoint'],
-            [
-                'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
-                'auth_basic' => [$this->configuration->clientId, $this->configuration->clientSecret],
-                'body' => [
-                    'grant_type' => 'authorization_code',
-                    'code' => $authorizationCode,
-                    'redirect_uri' => $redirectUri,
-                    'code_verifier' => $codeVerifier,
-                ],
-            ],
-        );
+        $tokenParameters = [
+            'grant_type' => 'authorization_code',
+            'code' => $authorizationCode,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $codeVerifier,
+        ];
+        $tokenOptions = [
+            'headers' => ['Content-Type' => 'application/x-www-form-urlencoded'],
+        ];
+
+        if ($this->configuration->tokenAuthenticationMethod === TokenEndpointAuthenticationMethod::CLIENT_SECRET_BASIC) {
+            $tokenOptions['auth_basic'] = [
+                $this->configuration->clientId,
+                $this->configuration->clientSecret,
+            ];
+        } else {
+            $tokenParameters['client_id'] = $this->configuration->clientId;
+            $tokenParameters['client_secret'] = $this->configuration->clientSecret;
+        }
+        $tokenOptions['body'] = $tokenParameters;
+
+        $response = $this->requestJson('POST', $metadata['token_endpoint'], $tokenOptions);
 
         $idToken = $response['id_token'] ?? null;
         if (!is_string($idToken) || $idToken === '') {
