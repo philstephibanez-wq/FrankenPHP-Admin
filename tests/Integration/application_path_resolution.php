@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-use App\\Platform\\Filesystem\\ApplicationPathResolver;
+use App\Platform\Filesystem\ApplicationPathResolver;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 $projectDirectory = '/srv/frankenphp-admin';
 $resolver = new ApplicationPathResolver($projectDirectory);
+$backslash = chr(92);
 
 $assertSame = static function (string $expected, string $actual, string $label): void {
     if ($expected !== $actual) {
@@ -37,20 +38,24 @@ $assertSame(
 );
 $assertSame(
     $projectDirectory . DIRECTORY_SEPARATOR . 'var' . DIRECTORY_SEPARATOR . 'share',
-    $resolver->resolve('var\\\\share'),
+    $resolver->resolve('var' . $backslash . 'share'),
     'Relative Windows separators'
 );
 $assertSame('/var/lib/frankenphp-admin', $resolver->resolve('/var/lib/frankenphp-admin'), 'Absolute POSIX path');
-$assertSame('C:\\\\ProgramData\\\\FrankenPHP', $resolver->resolve('C:\\\\ProgramData\\\\FrankenPHP'), 'Absolute Windows drive path');
-$assertSame('\\\\\\\\fileserver\\\\share\\\\sites', $resolver->resolve('\\\\\\\\fileserver\\\\share\\\\sites'), 'UNC path');
+
+$windowsPath = 'C:' . $backslash . 'ProgramData' . $backslash . 'FrankenPHP';
+$assertSame($windowsPath, $resolver->resolve($windowsPath), 'Absolute Windows drive path');
+
+$uncPath = $backslash . $backslash . 'fileserver' . $backslash . 'share' . $backslash . 'sites';
+$assertSame($uncPath, $resolver->resolve($uncPath), 'UNC path');
 
 foreach ([
     '../outside',
     'var/../../outside',
     'C:relative',
-    '\\\\root-relative',
+    $backslash . 'root-relative',
     '',
-    "invalid\\0path",
+    'invalid' . chr(0) . 'path',
 ] as $path) {
     $assertInvalid($path, 'Rejected path');
 }
