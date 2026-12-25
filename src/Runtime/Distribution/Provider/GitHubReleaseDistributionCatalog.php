@@ -11,7 +11,7 @@ use App\Runtime\Distribution\DistributionCandidate;
 use App\Runtime\Distribution\DistributionCatalogInterface;
 use App\Runtime\Distribution\DistributionKind;
 use App\Runtime\Distribution\DistributionVerificationState;
-use JsonException;
+use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use RuntimeException;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -55,7 +55,7 @@ final readonly class GitHubReleaseDistributionCatalog implements DistributionCat
             $release = $response->toArray(false);
         } catch (TransportExceptionInterface $exception) {
             throw new RuntimeException('Impossible de contacter GitHub Releases.', 0, $exception);
-        } catch (JsonException $exception) {
+        } catch (DecodingExceptionInterface $exception) {
             throw new RuntimeException('La réponse GitHub Releases contient un JSON invalide.', 0, $exception);
         }
 
@@ -124,7 +124,7 @@ final readonly class GitHubReleaseDistributionCatalog implements DistributionCat
             OperatingSystem::LINUX => '/^frankenphp-linux-/',
             OperatingSystem::WINDOWS => '/^frankenphp-windows-/',
             OperatingSystem::MACOS => '/^frankenphp-(?:macos|darwin)-/',
-            OperatingSystem::UNKNOWN => '/(?!) /',
+            OperatingSystem::UNKNOWN => '/\A(?!)\z/',
         };
 
         if (preg_match($osPattern, $name) !== 1) {
@@ -136,7 +136,7 @@ final readonly class GitHubReleaseDistributionCatalog implements DistributionCat
             Architecture::ARM64 => '/(?:^|[-_])(?:aarch64|arm64)(?:[-_.]|$)/',
             Architecture::X86 => '/(?:^|[-_])(?:i386|i686|x86)(?:[-_.]|$)/',
             Architecture::ARM => '/(?:^|[-_])(?:armv7|armv7l|arm)(?:[-_.]|$)/',
-            Architecture::UNKNOWN => '/(?!) /',
+            Architecture::UNKNOWN => '/\A(?!)\z/',
         };
 
         return preg_match($architecturePattern, $name) === 1;
