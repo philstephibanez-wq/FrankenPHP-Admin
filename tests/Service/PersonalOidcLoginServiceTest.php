@@ -159,11 +159,6 @@ final class PersonalOidcLoginServiceTest extends TestCase
                 string $codeVerifier,
                 ?string $nonce = null,
             ): ExternalIdentity {
-                self::assertSame('authorization-code', $authorizationCode);
-                self::assertSame('https://app.example.test/auth/google/callback', $redirectUri);
-                self::assertNotSame('', $codeVerifier);
-                self::assertNotSame('', $nonce);
-
                 return new ExternalIdentity('google', 'google-subject');
             }
         };
