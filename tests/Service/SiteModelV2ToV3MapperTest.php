@@ -56,7 +56,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('exactement un runtime');
 
-        (new SiteModelV2ToV3Mapper())->map($input);
+        (new SiteModelV2ToV3Mapper())->map($input, true);
     }
 
     public function testRejectsComponentWithoutRuntime(): void
@@ -66,7 +66,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         $input->virtual_hosts[0]->target = (object) ['type' => 'component', 'id' => 'frontend'];
 
         $this->expectException(InvalidArgumentException::class);
-        (new SiteModelV2ToV3Mapper())->map($input);
+        (new SiteModelV2ToV3Mapper())->map($input, true);
     }
 
     public function testRejectsUnknownComponentTarget(): void
@@ -75,7 +75,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         $input->virtual_hosts[0]->target = (object) ['type' => 'component', 'id' => 'missing'];
 
         $this->expectException(InvalidArgumentException::class);
-        (new SiteModelV2ToV3Mapper())->map($input);
+        (new SiteModelV2ToV3Mapper())->map($input, true);
     }
 
     public function testRequiresExplicitMaintenanceMigrationConfirmation(): void
