@@ -133,6 +133,7 @@ final class FrankenPhpRuntimeInspectorTest extends TestCase
             $this->artifactPath,
             $this->digest,
             (int) filesize($this->artifactPath),
+            OperatingSystem::LINUX,
             DistributionVerificationState::ATTESTATION_VERIFIED,
         );
     }
