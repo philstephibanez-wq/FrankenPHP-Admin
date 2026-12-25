@@ -17,6 +17,10 @@ final class PersonalOidcController extends AbstractController
 {
     private const SESSION_KEY = 'fpa_personal_identity';
 
+    public function __construct(private readonly string $publicBaseUrl)
+    {
+    }
+
     #[Route(
         '/identity/personal/{provider}/start',
         name: 'personal_oidc_start',
@@ -27,10 +31,9 @@ final class PersonalOidcController extends AbstractController
         string $provider,
         PersonalOidcLoginService $login,
         UrlGeneratorInterface $urlGenerator,
-        string $publicBaseUrl,
     ): Response {
         try {
-            $redirectUri = $this->callbackUri($publicBaseUrl, $provider, $urlGenerator);
+            $redirectUri = $this->callbackUri($this->publicBaseUrl, $provider, $urlGenerator);
 
             return $this->secureResponse(new RedirectResponse(
                 $login->begin($provider, $redirectUri),
