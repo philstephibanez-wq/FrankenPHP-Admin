@@ -1,6 +1,6 @@
 # FrankenPHP Distribution Discovery — Contract V1
 
-**Status:** architecture contract; native release discovery and checksum-checked staging acquisition partially implemented  
+**Status:** architecture contract; native release discovery, checksum-checked staging acquisition and GitHub attestation verification partially implemented  
 **Scope:** discovery and verification of managed FrankenPHP distributions  
 **Related:** [PHP Runtime Management](PHP_RUNTIME_MANAGEMENT.md), [Site Model V3](SITE_MODEL_V3.md)
 
@@ -127,7 +127,20 @@ The `DistributionAcquisitionService` adds a separate staging operation:
 - only then is the temporary file atomically promoted to a content-addressed staging artifact;
 - failed or mismatched downloads are removed.
 
-This checksum check establishes consistency with the digest returned by GitHub's release API; it is not an artifact attestation or independent publisher signature verification. The acquired artifact is still not an installed runtime. The provider currently examines the latest release only, not historical releases or Docker manifests, and no embedded PHP version inspection or runtime registration is implemented. Candidates therefore remain non-selectable until those steps exist.
+The checksum check establishes consistency with the digest returned by GitHub's release API. The separate `GitHubAttestationVerifier` now verifies GitHub's signed SLSA provenance and checks that its subject references the exact staged artifact digest. The signer workflow is not yet pinned. The acquired artifact is still not an installed runtime. The provider currently examines the latest release only, not historical releases or Docker manifests, and no embedded PHP version inspection or runtime registration is implemented. Candidates therefore remain non-selectable until those steps exist.
+
+## 11. GitHub artifact attestation verification
+
+`GitHubAttestationVerifier` invokes the locally installed GitHub CLI with:
+- `gh attestation verify <artifact> --repo php/frankenphp`;
+- the SLSA provenance v1 predicate type;
+- JSON output for an additional subject-digest equality check.
+
+The verifier refuses to proceed unless the staging artifact is still readable and its SHA-256 matches the digest recorded at acquisition time. A non-zero CLI exit, invalid JSON, empty attestation result or subject digest mismatch fails closed. The acquired artifact transitions to `ATTESTATION_VERIFIED` only after all checks pass.
+
+GitHub CLI performs the cryptographic attestation verification and validates the repository identity. The current integration does **not** yet pin an exact signer workflow identity with `--signer-workflow` or `--signer-repo`. This is a remaining hardening requirement: repository identity alone is weaker than an explicit trusted-builder policy. GitHub CLI must be installed separately; this verifier does not install it or alter system services.
+
+The verification result is evidence for the staged artifact only. It does not inspect the embedded PHP runtime, install the distribution or register a runtime.
 
 ## 11. Verified upstream snapshot — 2026-12-25
 
