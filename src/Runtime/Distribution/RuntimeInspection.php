@@ -22,6 +22,7 @@ final readonly class RuntimeInspection
         public Architecture $architecture,
         public array $extensions,
         public string $artifactDigest,
+        public string $executableDigest,
         public string $executablePath,
     ) {
     }
