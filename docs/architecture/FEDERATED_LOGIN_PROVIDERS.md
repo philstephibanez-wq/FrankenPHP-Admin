@@ -74,6 +74,8 @@ Il prend en charge :
 
 Les tests PHPUnit couvrent le parcours d'autorisation, la validation d'un ID Token valide et les refus de signature, issuer, audience, nonce, expiration et clé inconnue.
 
+Le cycle de transaction de connexion est isolé dans `OidcLoginTransactionStore` : state, nonce, redirect URI et code verifier sont conservés côté session serveur, jamais dans l'URL de retour ni dans une table de profil. Le state est indexé par son empreinte SHA-256, expire après cinq minutes, est consommé une seule fois et le nombre de tentatives simultanées est plafonné. Le code verifier est généré aléatoirement et son challenge S256 est transmis au fournisseur.
+
 **Limite explicite :** cet adaptateur n'est pas encore enregistré avec des identifiants client, n'est pas raccordé à un contrôleur de callback ou à la gestion des transactions state/nonce côté session. Il ne rend donc pas encore un bouton Google opérationnel. La validation de `state` reste une responsabilité obligatoire du futur orchestrateur de callback avant l'appel à `resolveIdentity()`.
 
 ## Sécurité
