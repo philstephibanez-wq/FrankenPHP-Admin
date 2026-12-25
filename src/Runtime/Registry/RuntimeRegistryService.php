@@ -210,34 +210,34 @@ final readonly class RuntimeRegistryService
         }
 
         $temporaryPath = $this->registryPath . '.' . bin2hex(random_bytes(12)) . '.tmp';
-        $handle = fopen($temporaryPath, 'xb');
-        if ($handle === false) {
-            throw new RuntimeException('Création du fichier temporaire runtime impossible.');
-        }
-
         try {
-            @chmod($temporaryPath, 0600);
-            $offset = 0;
-            $length = strlen($json);
-            while ($offset < $length) {
-                $written = fwrite($handle, substr($json, $offset));
-                if ($written === false || $written === 0) {
-                    throw new RuntimeException('Écriture incomplète du registre runtime.');
+            $handle = fopen($temporaryPath, 'xb');
+            if ($handle === false) {
+                throw new RuntimeException('Création du fichier temporaire runtime impossible.');
+            }
+
+            try {
+                @chmod($temporaryPath, 0600);
+                $offset = 0;
+                $length = strlen($json);
+                while ($offset < $length) {
+                    $written = fwrite($handle, substr($json, $offset));
+                    if ($written === false || $written === 0) {
+                        throw new RuntimeException('Écriture incomplète du registre runtime.');
+                    }
+                    $offset += $written;
                 }
-                $offset += $written;
+
+                if (!fflush($handle)) {
+                    throw new RuntimeException('Vidage du registre runtime impossible.');
+                }
+                if (function_exists('fsync')) {
+                    fsync($handle);
+                }
+            } finally {
+                fclose($handle);
             }
 
-            if (!fflush($handle)) {
-                throw new RuntimeException('Vidage du registre runtime impossible.');
-            }
-            if (function_exists('fsync')) {
-                fsync($handle);
-            }
-        } finally {
-            fclose($handle);
-        }
-
-        try {
             if (!rename($temporaryPath, $this->registryPath)) {
                 throw new RuntimeException('Remplacement atomique du registre runtime impossible.');
             }
