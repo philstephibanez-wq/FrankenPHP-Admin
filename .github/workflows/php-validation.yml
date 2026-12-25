@@ -65,6 +65,12 @@ jobs:
       - name: Verify read-only runtime instance observers
         run: php tests/Integration/runtime_instance_observers.php
 
+      - name: Install production dependencies
+        run: composer install --no-interaction --prefer-dist --no-scripts --no-dev
+
+      - name: Verify multiplatform application path resolution
+        run: php tests/Integration/application_path_resolution.php
+
   mailing-integration:
     name: Transactional mailing DBAL integration
     runs-on: ubuntu-latest

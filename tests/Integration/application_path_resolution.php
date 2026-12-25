@@ -6,9 +6,11 @@ use App\Platform\Filesystem\ApplicationPathResolver;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
-$projectDirectory = '/srv/frankenphp-admin';
-$resolver = new ApplicationPathResolver($projectDirectory);
 $backslash = chr(92);
+$projectDirectory = PHP_OS_FAMILY === 'Windows'
+    ? 'C:' . $backslash . 'FrankenPHPAdmin'
+    : '/srv/frankenphp-admin';
+$resolver = new ApplicationPathResolver($projectDirectory);
 
 $assertSame = static function (string $expected, string $actual, string $label): void {
     if ($expected !== $actual) {
