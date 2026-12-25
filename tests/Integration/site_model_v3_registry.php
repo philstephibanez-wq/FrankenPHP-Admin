@@ -116,6 +116,12 @@ JSON,
         'Deleting a Site must also remove its desired maintenance state.',
     );
 
+    $demotedProtected = $document('protected', false);
+    expectSiteV3RegistryFailure(
+        static function () use ($registry, $demotedProtected): void { $registry->saveDocument($demotedProtected); },
+        'A protected Site must not lose its protection flag.',
+    );
+
     expectSiteV3RegistryFailure(
         static function () use ($registry): void { $registry->deleteDocument('protected'); },
         'Protected Sites must not be deleted.',
