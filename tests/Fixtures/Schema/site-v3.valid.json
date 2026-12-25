@@ -8,7 +8,9 @@
   "virtual_hosts": [
     {
       "id": "web",
-      "hostnames": ["example.test"],
+      "hostnames": [
+        "example.test"
+      ],
       "scheme": "https",
       "bind": "127.0.0.1",
       "port": 443,
@@ -34,7 +36,7 @@
     }
   ],
   "maintenance": {
-    "scope": "site",
-    "adapter": "none"
+    "contract": "frankenphp-admin-maintenance-v1",
+    "endpoint": "/.well-known/frankenphp-admin/maintenance"
   }
 }
