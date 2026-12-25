@@ -119,6 +119,7 @@ jobs:
           MESSENGER_TRANSPORT_DSN: "sync://"
           PERSONAL_OIDC_BASE_URL: "https://identity.example.test"
         run: |
+          touch .env
           php bin/console debug:router personal_oidc_start --env=test
           php bin/console debug:router personal_oidc_callback --env=test
 
