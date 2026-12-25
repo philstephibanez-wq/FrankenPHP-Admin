@@ -10,11 +10,13 @@ use stdClass;
 /**
  * Explicit, loss-aware conversion from the legacy Site Model V2 to V3.
  *
+ * Legacy maintenance control settings are replaced only after explicit caller
+ * confirmation. The caller must verify the Site-owned page on every VirtualHost.
  * The input object is never mutated. Ambiguous component routing is rejected.
  */
 final class SiteModelV2ToV3Mapper
 {
-    public function map(stdClass $document): stdClass
+    public function map(stdClass $document, bool $acceptLegacyMaintenanceMigration = false): stdClass
     {
         if (($document->schema_version ?? null) !== 2) {
             throw new InvalidArgumentException('Seul un document Site Model V2 peut être migré.');
@@ -28,10 +30,24 @@ final class SiteModelV2ToV3Mapper
 
         unset($site->mode);
 
+        if (!$acceptLegacyMaintenanceMigration) {
+            throw new InvalidArgumentException(
+                'Migration de maintenance V2 non confirmée. Vérifiez la page statique sur chaque VirtualHost, puis confirmez explicitement la suppression de l’ancienne configuration.'
+            );
+        }
+
         if (($maintenance->scope ?? null) !== 'site') {
             throw new InvalidArgumentException('La maintenance V2 doit déjà être portée par le Site.');
         }
-        unset($maintenance->aggregation);
+
+        if (!in_array($maintenance->adapter ?? null, ['http', 'local', 'caddy', 'none'], true)) {
+            throw new InvalidArgumentException('Adaptateur de maintenance V2 absent ou non pris en charge.');
+        }
+
+        $maintenance = (object) [
+            'contract' => 'frankenphp-admin-maintenance-v1',
+            'endpoint' => '/.well-known/frankenphp-admin/maintenance',
+        ];
 
         $runtimeIds = $this->indexById($runtimeTargets, 'runtime_targets');
         $componentsById = $this->indexById($components, 'components');
