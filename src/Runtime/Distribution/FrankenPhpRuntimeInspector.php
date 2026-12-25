@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Runtime\Distribution;
 
-use App\Platform\Model\Architecture;
 use App\Platform\Model\PlatformInfo;
 use App\Platform\Process\ProcessExecutorInterface;
 use JsonException;
@@ -34,6 +33,12 @@ final readonly class FrankenPhpRuntimeInspector
         $artifactDigest = 'sha256:' . hash_file('sha256', $distribution->path);
         if (!hash_equals($distribution->digest, $artifactDigest)) {
             throw new RuntimeException('L’artefact staging a été modifié après vérification.');
+        }
+
+        $artifactRealPath = realpath($distribution->path);
+        $executableRealPath = realpath($executablePath);
+        if ($artifactRealPath === false || $executableRealPath === false || $artifactRealPath !== $executableRealPath) {
+            throw new RuntimeException('Pour cette première version, le binaire inspecté doit être exactement l’artefact attesté ; les archives nécessitent une extraction vérifiée dédiée.');
         }
 
         if (!is_file($executablePath) || !is_readable($executablePath)) {
