@@ -100,6 +100,24 @@ assertCaddyGeneration(
     'The static maintenance endpoint must remain directly available when maintenance is disabled.'
 );
 
+$secondSite = json_decode(json_encode($document, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
+$secondSite->site->id = 'second-site';
+$secondSite->site->name = 'Second site';
+$secondSite->virtual_hosts[0]->hostnames = ['second.test'];
+$secondSite->virtual_hosts[0]->document_root = '/srv/second/public';
+$multiSite = $builder->buildSiteModelV3(
+    [$document, $secondSite],
+    [
+        'sample-site:runtime-85' => '127.0.0.1:9085',
+        'second-site:runtime-85' => '127.0.0.1:9086',
+    ],
+);
+assertCaddyGeneration(
+    str_contains($multiSite, 'reverse_proxy 127.0.0.1:9085')
+        && str_contains($multiSite, 'reverse_proxy 127.0.0.1:9086'),
+    'Runtime Target IDs scoped to different Sites must resolve to independent upstreams.'
+);
+
 $windowsDocument = json_decode(json_encode($document, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
 $windowsDocument->virtual_hosts[0]->document_root = 'C:\\Sites\\Sample\\public';
 $windows = $builder->buildSiteModelV3([$windowsDocument], $upstreams);
