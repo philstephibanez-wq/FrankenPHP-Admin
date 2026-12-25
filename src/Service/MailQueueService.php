@@ -42,7 +42,7 @@ final class MailQueueService
 
         $template = MailTemplateCatalog::resolve($templateName);
         $deliveryId = bin2hex(random_bytes(16));
-        $this->deliveries->create($deliveryId, $recipient, $subject, $template, $purpose, $context);
+        $this->deliveries->create($deliveryId, $recipient, $subject, $template, $purpose);
 
         try {
             $this->bus->dispatch(new SendTransactionalEmail(
