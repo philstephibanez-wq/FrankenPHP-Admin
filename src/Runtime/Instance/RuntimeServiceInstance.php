@@ -25,7 +25,7 @@ final readonly class RuntimeServiceInstance
             'adapter' => $adapter,
             'locator' => $locator,
         ] as $field => $value) {
-            if (trim($value) === '' || strlen($value) > 255 || str_contains($value, chr(0))) {
+            if (trim($value) === '' || strlen($value) > 255 || preg_match('/[\\x00-\\x1F\\x7F]/', $value) === 1) {
                 throw new InvalidArgumentException(sprintf('Service Instance field %s is invalid.', $field));
             }
         }
