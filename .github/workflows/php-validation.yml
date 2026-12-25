@@ -105,6 +105,9 @@ jobs:
           MAILER_FROM_NAME: "FrankenPHP Admin"
           MESSENGER_TRANSPORT_DSN: "sync://"
           PERSONAL_OIDC_BASE_URL: "https://identity.example.test"
+          GOOGLE_OIDC_CLIENT_ID: "ci-google-client-id"
+          GOOGLE_OIDC_CLIENT_SECRET: "ci-google-client-secret"
+          ADMIN_MFA_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
         run: php -r 'require "vendor/autoload.php"; $kernel = new App\Kernel("test", true); $kernel->boot(); echo "Container booted\\n";'
 
       - name: Verify Symfony Security configuration
@@ -118,6 +121,9 @@ jobs:
           MAILER_FROM_NAME: "FrankenPHP Admin"
           MESSENGER_TRANSPORT_DSN: "sync://"
           PERSONAL_OIDC_BASE_URL: "https://identity.example.test"
+          GOOGLE_OIDC_CLIENT_ID: "ci-google-client-id"
+          GOOGLE_OIDC_CLIENT_SECRET: "ci-google-client-secret"
+          ADMIN_MFA_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
         run: php bin/console debug:config security --env=test
 
       - name: Verify personal OIDC routes
@@ -131,6 +137,9 @@ jobs:
           MAILER_FROM_NAME: "FrankenPHP Admin"
           MESSENGER_TRANSPORT_DSN: "sync://"
           PERSONAL_OIDC_BASE_URL: "https://identity.example.test"
+          GOOGLE_OIDC_CLIENT_ID: "ci-google-client-id"
+          GOOGLE_OIDC_CLIENT_SECRET: "ci-google-client-secret"
+          ADMIN_MFA_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
         run: |
           touch .env
           php bin/console debug:router personal_oidc_start --env=test
