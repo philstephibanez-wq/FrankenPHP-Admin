@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use InvalidArgumentException;
+use stdClass;
+
+/**
+ * Explicit, loss-aware conversion from the legacy Site Model V2 to V3.
+ *
+ * The input object is never mutated. Ambiguous component routing is rejected.
+ */
+final class SiteModelV2ToV3Mapper
+{
+    public function map(stdClass $document): stdClass
+    {
+        if (($document->schema_version ?? null) !== 2) {
+            throw new InvalidArgumentException('Seul un document Site Model V2 peut être migré.');
+        }
+
+        $site = $this->cloneObject($document->site ?? null, 'site');
+        $maintenance = $this->cloneObject($document->maintenance ?? null, 'maintenance');
+        $virtualHosts = $this->objectList($document->virtual_hosts ?? null, 'virtual_hosts');
+        $components = $this->objectList($document->components ?? null, 'components');
+        $runtimeTargets = $this->objectList($document->runtime_targets ?? null, 'runtime_targets');
+
+        unset($site->mode);
+
+        if (($maintenance->scope ?? null) !== 'site') {
+            throw new InvalidArgumentException('La maintenance V2 doit déjà être portée par le Site.');
+        }
+        unset($maintenance->aggregation);
+
+        $runtimeIds = $this->indexById($runtimeTargets, 'runtime_targets');
+        $componentsById = $this->indexById($components, 'components');
+
+        foreach ($components as $component) {
+            $references = $component->runtime_targets ?? null;
+            if (!is_array($references) || count($references) !== 1) {
+                throw new InvalidArgumentException(sprintf(
+                    'Migration ambiguë : le composant "%s" doit référencer exactement un runtime.',
+                    (string) ($component->id ?? '[sans id]')
+                ));
+            }
+
+            $runtimeId = $references[0];
+            if (!is_string($runtimeId) || !isset($runtimeIds[$runtimeId])) {
+                throw new InvalidArgumentException(sprintf(
+                    'Le composant "%s" référence un runtime inexistant.',
+                    (string) ($component->id ?? '[sans id]')
+                ));
+            }
+        }
+
+        foreach ($virtualHosts as $index => $virtualHost) {
+            $target = $this->cloneObject($virtualHost->target ?? null, sprintf('virtual_hosts[%d].target', $index));
+            $type = $target->type ?? null;
+            $targetId = $target->id ?? null;
+
+            if (!is_string($targetId) || $targetId === '') {
+                throw new InvalidArgumentException(sprintf('virtual_hosts[%d] : cible invalide.', $index));
+            }
+
+            if ($type === 'component') {
+                $component = $componentsById[$targetId] ?? null;
+                if (!$component instanceof stdClass) {
+                    throw new InvalidArgumentException(sprintf(
+                        'virtual_hosts[%d] : composant cible inconnu "%s".',
+                        $index,
+                        $targetId
+                    ));
+                }
+
+                $targetId = $component->runtime_targets[0];
+            } elseif ($type !== 'runtime') {
+                throw new InvalidArgumentException(sprintf('virtual_hosts[%d] : type de cible non pris en charge.', $index));
+            }
+
+            if (!isset($runtimeIds[$targetId])) {
+                throw new InvalidArgumentException(sprintf(
+                    'virtual_hosts[%d] : runtime cible inconnu "%s".',
+                    $index,
+                    $targetId
+                ));
+            }
+
+            $target->type = 'runtime';
+            $target->id = $targetId;
+            $virtualHost->target = $target;
+        }
+
+        $result = clone $document;
+        $result->schema_version = 3;
+        $result->site = $site;
+        $result->virtual_hosts = $virtualHosts;
+        $result->runtime_targets = $runtimeTargets;
+        $result->maintenance = $maintenance;
+        unset($result->components);
+
+        return $result;
+    }
+
+    private function cloneObject(mixed $value, string $field): stdClass
+    {
+        if (!$value instanceof stdClass) {
+            throw new InvalidArgumentException(sprintf('%s : objet absent ou invalide.', $field));
+        }
+
+        return clone $value;
+    }
+
+    /**
+     * @return list<stdClass>
+     */
+    private function objectList(mixed $value, string $field): array
+    {
+        if (!is_array($value)) {
+            throw new InvalidArgumentException(sprintf('%s : collection absente ou invalide.', $field));
+        }
+
+        foreach ($value as $item) {
+            if (!$item instanceof stdClass) {
+                throw new InvalidArgumentException(sprintf('%s : élément invalide.', $field));
+            }
+        }
+
+        return array_values($value);
+    }
+
+    /**
+     * @param list<stdClass> $items
+     * @return array<string, stdClass>
+     */
+    private function indexById(array $items, string $field): array
+    {
+        $indexed = [];
+
+        foreach ($items as $item) {
+            $id = $item->id ?? null;
+            if (!is_string($id) || trim($id) === '') {
+                throw new InvalidArgumentException(sprintf('%s : identifiant absent ou invalide.', $field));
+            }
+            if (isset($indexed[$id])) {
+                throw new InvalidArgumentException(sprintf('%s : identifiant dupliqué "%s".', $field, $id));
+            }
+            $indexed[$id] = $item;
+        }
+
+        return $indexed;
+    }
+}
