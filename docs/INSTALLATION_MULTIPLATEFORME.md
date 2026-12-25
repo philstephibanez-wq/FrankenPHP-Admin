@@ -38,6 +38,36 @@ Il ne remplace pas silencieusement une installation existante, n'ajoute pas auto
 
 FrankenPHP est l'unique fournisseur des runtimes PHP administrés par FrankenPHP Admin. Les PHP système ne sont pas enregistrés ni gérés comme runtimes métier.
 
+Le premier parcours d'installation demande obligatoirement une ou plusieurs versions PHP. PHP 8.5 reste la sélection proposée par défaut conformément au contrat produit, mais cette sélection ne signifie pas que le binaire natif officiel courant embarque PHP 8.5.
+
+### Sources de distribution
+
+Le catalogue doit distinguer explicitement les modes de fourniture :
+
+- **Binaire FrankenPHP natif** : version PHP réellement embarquée dans l'artefact officiel compatible avec l'OS et l'architecture.
+- **Image officielle FrankenPHP** : version PHP fournie par le tag d'image correspondant, sous réserve que le mode conteneur soit pris en charge par l'installation.
+- **Compilation FrankenPHP** : construction contrôlée depuis les sources officielles, avec la version PHP, le profil de compilation et les extensions déclarés.
+
+Ces modes ne sont pas interchangeables. Le parcours doit indiquer si une version est disponible directement, disponible via conteneur, ou nécessite une compilation. Il ne doit pas présenter une version comme installable nativement si aucun artefact compatible n'a été identifié.
+
+Les binaires autonomes officiels peuvent embarquer uniquement la version PHP par défaut du build publié. Les images Docker versionnées et les builds personnalisés constituent des voies distinctes pour d'autres versions. Les versions proposées doivent être découvertes dynamiquement à partir des sources officielles et contrôlées par OS, architecture et mode de distribution. Les sources de référence sont la [documentation FrankenPHP](https://frankenphp.dev/docs/), la [documentation de compilation](https://frankenphp.dev/docs/compile/), la [documentation des builds statiques](https://frankenphp.dev/docs/static/) et les [releases officielles](https://github.com/php/frankenphp/releases).
+
+### Vérifications et registre
+
+Pour chaque distribution installée, l'installateur vérifie :
+- la version PHP réellement embarquée ;
+- l'identité et la version de FrankenPHP ;
+- les extensions effectivement disponibles ;
+- les chemins et exécutables associés ;
+- le mode de distribution et les informations de provenance.
+
+Les runtimes validés sont enregistrés dans un registre local. Un runtime peut être affecté à plusieurs sites. Le modèle distingue le runtime PHP, l'instance FrankenPHP et le site.
+
+Composer reste un outil indépendant. Son exécution doit utiliser un interpréteur compatible avec les exigences du projet et de ses dépendances ; Composer n'est pas lui-même un runtime de site.
+
+
+FrankenPHP est l'unique fournisseur des runtimes PHP administrés par FrankenPHP Admin. Les PHP système ne sont pas enregistrés ni gérés comme runtimes métier.
+
 Le premier parcours d'installation demande obligatoirement une ou plusieurs versions PHP. PHP 8.5 est la sélection proposée par défaut, sans présumer que cette distribution est disponible sur chaque système.
 
 La liste des versions proposées doit être construite à partir de distributions FrankenPHP réellement disponibles et compatibles avec le système et l'architecture détectés. Une version ne peut être proposée comme installable sans source de distribution vérifiée.
