@@ -29,7 +29,11 @@ final class DistributionAcquisitionServiceTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (glob($this->stagingDirectory . DIRECTORY_SEPARATOR . '*') ?: [] as $path) {
+        $paths = array_merge(
+            glob($this->stagingDirectory . DIRECTORY_SEPARATOR . '*') ?: [],
+            glob($this->stagingDirectory . DIRECTORY_SEPARATOR . '.*') ?: [],
+        );
+        foreach (array_unique($paths) as $path) {
             if (is_file($path)) {
                 unlink($path);
             }
@@ -74,7 +78,10 @@ final class DistributionAcquisitionServiceTest extends TestCase
             self::assertStringContainsString('Échec du contrôle SHA-256', $exception->getMessage());
         }
 
-        self::assertSame([], glob($this->stagingDirectory . DIRECTORY_SEPARATOR . '*') ?: []);
+        self::assertSame([], array_merge(
+            glob($this->stagingDirectory . DIRECTORY_SEPARATOR . '*') ?: [],
+            glob($this->stagingDirectory . DIRECTORY_SEPARATOR . '.*') ?: [],
+        ));
     }
 
     public function testCandidateWithoutOfficialDigestIsRejectedBeforeNetworkRequest(): void
