@@ -37,6 +37,12 @@ jobs:
       - name: Verify Runtime Target resolution contract
         run: php tests/Integration/runtime_target_resolution.php
 
+      - name: Verify isolated Site Model V3 registry
+        run: php tests/Integration/site_model_v3_registry.php
+
+      - name: Verify isolated Site Model V3 registry
+        run: php tests/Integration/site_model_v3_registry.php
+
       - name: Verify read-only runtime instance observers
         run: php tests/Integration/runtime_instance_observers.php
 
