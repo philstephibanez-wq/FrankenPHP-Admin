@@ -1,6 +1,7 @@
 security:
-    # The administrator provider resolves pre-provisioned identities only.
-    # No authenticator is configured yet, so the application fails closed.
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_ADMIN_PRE_MFA]
+
     providers:
         administrator_provider:
             id: App\Security\AdministratorUserProvider
@@ -9,13 +10,24 @@ security:
         main:
             lazy: true
             provider: administrator_provider
+            oidc_login:
+                provider_uri: 'https://accounts.google.com'
+                client_id: '%env(default:identity_provider_empty:GOOGLE_OIDC_CLIENT_ID)%'
+                client_authentication:
+                    client_secret_basic: '%env(default:identity_provider_empty:GOOGLE_OIDC_CLIENT_SECRET)%'
+                scope: ['openid', 'email']
+                user_identifier_claim: sub
+                check_path: /oidc/callback
+                start_path: /admin/login/oidc/start
+                failure_path: /admin/login/failed
+                default_target_path: /admin/mfa/challenge
+                always_use_default_target_path: true
 
     access_control:
-        # Only the personal OIDC handshake is public. It does not grant admin
-        # privileges and stores its identity in a separate session namespace.
         - { path: '^/identity/personal/google/(start|callback)$', roles: PUBLIC_ACCESS }
         - { path: '^/identity/personal/logout$', roles: PUBLIC_ACCESS }
-
-        # Deny every other application route unless an administrator principal
-        # with the explicit role is authenticated.
+        - { path: '^/admin/login(?:/failed)?$', roles: PUBLIC_ACCESS }
+        - { path: '^/admin/login/oidc/start$', roles: PUBLIC_ACCESS }
+        - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
+        - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
         - { path: '^/', roles: ROLE_ADMIN }

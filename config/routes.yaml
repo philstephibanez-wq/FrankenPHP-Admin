@@ -9,3 +9,7 @@
 
 controllers:
     resource: routing.controllers
+
+_security:
+    resource: security.route_loader
+    type: service
