@@ -17,6 +17,7 @@ final readonly class GitHubAttestationVerifier
     public function __construct(
         private ExecutableResolver $executableResolver,
         private ProcessExecutorInterface $processExecutor,
+        private ?string $ghExecutable = null,
     ) {
     }
 
@@ -35,7 +36,7 @@ final readonly class GitHubAttestationVerifier
             throw new RuntimeException('Le fichier staging a changé depuis le contrôle SHA-256.');
         }
 
-        $gh = $this->executableResolver->resolve('gh');
+        $gh = $this->ghExecutable ?? $this->executableResolver->resolve('gh');
         if ($gh === null) {
             throw new RuntimeException('GitHub CLI (gh) est requis pour vérifier les attestations.');
         }
