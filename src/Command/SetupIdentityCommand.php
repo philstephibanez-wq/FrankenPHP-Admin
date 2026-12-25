@@ -67,6 +67,45 @@ final class SetupIdentityCommand extends Command
             $schema->createTable($links);
         }
 
+        if (!$schema->tablesExist(['fpa_admin_mfa_factors'])) {
+            $factors = new Table('fpa_admin_mfa_factors');
+            $factors->addColumn('account_id', 'string', ['length' => 32]);
+            $factors->addColumn('secret_ciphertext', 'text');
+            $factors->addColumn('enabled_at', 'string', ['length' => 40, 'notnull' => false]);
+            $factors->addColumn('last_accepted_step', 'bigint', ['notnull' => false]);
+            $factors->addColumn('created_at', 'string', ['length' => 40]);
+            $factors->addColumn('updated_at', 'string', ['length' => 40]);
+            $factors->setPrimaryKey(['account_id']);
+            $factors->addForeignKeyConstraint(
+                'fpa_identity_accounts',
+                ['account_id'],
+                ['id'],
+                ['onDelete' => 'CASCADE'],
+                'fk_fpa_admin_mfa_account',
+            );
+            $schema->createTable($factors);
+        }
+
+        if (!$schema->tablesExist(['fpa_admin_mfa_recovery_codes'])) {
+            $recoveryCodes = new Table('fpa_admin_mfa_recovery_codes');
+            $recoveryCodes->addColumn('id', 'string', ['length' => 32]);
+            $recoveryCodes->addColumn('account_id', 'string', ['length' => 32]);
+            $recoveryCodes->addColumn('code_hash', 'string', ['length' => 255]);
+            $recoveryCodes->addColumn('created_at', 'string', ['length' => 40]);
+            $recoveryCodes->addColumn('used_at', 'string', ['length' => 40, 'notnull' => false]);
+            $recoveryCodes->setPrimaryKey(['id']);
+            $recoveryCodes->addUniqueIndex(['account_id', 'code_hash'], 'uniq_fpa_admin_recovery_hash');
+            $recoveryCodes->addIndex(['account_id', 'used_at'], 'idx_fpa_admin_recovery_account_used');
+            $recoveryCodes->addForeignKeyConstraint(
+                'fpa_identity_accounts',
+                ['account_id'],
+                ['id'],
+                ['onDelete' => 'CASCADE'],
+                'fk_fpa_admin_recovery_account',
+            );
+            $schema->createTable($recoveryCodes);
+        }
+
         (new SymfonyStyle($input, $output))->success(
             'Tables Identity Core et liaisons fournisseurs initialisées.',
         );
