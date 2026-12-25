@@ -14,7 +14,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
     public function testMapsMonoDocumentAndDoesNotMutateInput(): void
     {
         $input = $this->monoDocument();
-        $result = (new SiteModelV2ToV3Mapper())->map($input);
+        $result = (new SiteModelV2ToV3Mapper())->map($input, true);
 
         self::assertSame(2, $input->schema_version);
         self::assertSame('MONO', $input->site->mode);
@@ -22,7 +22,9 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         self::assertFalse(property_exists($result->site, 'mode'));
         self::assertFalse(property_exists($result, 'components'));
         self::assertSame('runtime', $result->virtual_hosts[0]->target->type);
-        self::assertFalse(property_exists($result->maintenance, 'aggregation'));
+        self::assertSame('frankenphp-admin-maintenance-v1', $result->maintenance->contract);
+        self::assertSame('/.well-known/frankenphp-admin/maintenance', $result->maintenance->endpoint);
+        self::assertFalse(property_exists($result->maintenance, 'adapter'));
     }
 
     public function testMapsComponentTargetWhenItReferencesExactlyOneRuntime(): void
@@ -35,7 +37,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         ]];
         $input->virtual_hosts[0]->target = (object) ['type' => 'component', 'id' => 'frontend'];
 
-        $result = (new SiteModelV2ToV3Mapper())->map($input);
+        $result = (new SiteModelV2ToV3Mapper())->map($input, true);
 
         self::assertSame('runtime', $result->virtual_hosts[0]->target->type);
         self::assertSame('app-runtime', $result->virtual_hosts[0]->target->id);
@@ -73,6 +75,16 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         $input->virtual_hosts[0]->target = (object) ['type' => 'component', 'id' => 'missing'];
 
         $this->expectException(InvalidArgumentException::class);
+        (new SiteModelV2ToV3Mapper())->map($input);
+    }
+
+    public function testRequiresExplicitMaintenanceMigrationConfirmation(): void
+    {
+        $input = $this->monoDocument();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Migration de maintenance V2 non confirmée');
+
         (new SiteModelV2ToV3Mapper())->map($input);
     }
 
