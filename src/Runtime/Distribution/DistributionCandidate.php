@@ -28,8 +28,9 @@ final readonly class DistributionCandidate
             throw new InvalidArgumentException('L’identifiant et la référence de distribution sont obligatoires.');
         }
 
-        if (filter_var($this->sourceUri, FILTER_VALIDATE_URL) === false) {
-            throw new InvalidArgumentException('L’URI source de la distribution est invalide.');
+        $scheme = parse_url($this->sourceUri, PHP_URL_SCHEME);
+        if (!is_string($scheme) || strtolower($scheme) !== 'https') {
+            throw new InvalidArgumentException('La source de distribution doit utiliser HTTPS.');
         }
 
         if ($this->digest !== null && preg_match('/^sha256:[a-f0-9]{64}$/', $this->digest) !== 1) {
