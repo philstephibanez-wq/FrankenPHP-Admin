@@ -36,23 +36,10 @@ final class SiteModelV2ToV3Mapper
         $runtimeIds = $this->indexById($runtimeTargets, 'runtime_targets');
         $componentsById = $this->indexById($components, 'components');
 
-        foreach ($components as $component) {
-            $references = $component->runtime_targets ?? null;
-            if (!is_array($references) || count($references) !== 1) {
-                throw new InvalidArgumentException(sprintf(
-                    'Migration ambiguë : le composant "%s" doit référencer exactement un runtime.',
-                    (string) ($component->id ?? '[sans id]')
-                ));
-            }
-
-            $runtimeId = $references[0];
-            if (!is_string($runtimeId) || !isset($runtimeIds[$runtimeId])) {
-                throw new InvalidArgumentException(sprintf(
-                    'Le composant "%s" référence un runtime inexistant.',
-                    (string) ($component->id ?? '[sans id]')
-                ));
-            }
-        }
+        $virtualHosts = array_map(
+            static fn (stdClass $virtualHost): stdClass => clone $virtualHost,
+            $virtualHosts
+        );
 
         foreach ($virtualHosts as $index => $virtualHost) {
             $target = $this->cloneObject($virtualHost->target ?? null, sprintf('virtual_hosts[%d].target', $index));
@@ -73,7 +60,22 @@ final class SiteModelV2ToV3Mapper
                     ));
                 }
 
-                $targetId = $component->runtime_targets[0];
+                $references = $component->runtime_targets ?? null;
+                if (!is_array($references) || count($references) !== 1) {
+                    throw new InvalidArgumentException(sprintf(
+                        'Migration ambiguë : le composant "%s" ciblé par virtual_hosts[%d] doit référencer exactement un runtime.',
+                        $targetId,
+                        $index
+                    ));
+                }
+
+                $targetId = $references[0];
+                if (!is_string($targetId) || !isset($runtimeIds[$targetId])) {
+                    throw new InvalidArgumentException(sprintf(
+                        'Le composant "%s" référence un runtime inexistant.',
+                        $component->id
+                    ));
+                }
             } elseif ($type !== 'runtime') {
                 throw new InvalidArgumentException(sprintf('virtual_hosts[%d] : type de cible non pris en charge.', $index));
             }
