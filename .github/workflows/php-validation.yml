@@ -1,4 +1,45 @@
-[object Object]
+name: PHP validation
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  php-validation:
+    name: PHP syntax and standalone contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+
+      - name: Check PHP syntax
+        run: find src tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Verify Site Model V3 Caddy generation
+        run: php tests/Integration/site_model_v3_caddy_generation.php
+
+      - name: Verify standalone runtime demonstration
+        run: php tests/Integration/demo_runtime_page.php
+
+      - name: Verify Runtime Target resolution contract
+        run: php tests/Integration/runtime_target_resolution.php
+
+      - name: Verify read-only runtime instance observers
+        run: php tests/Integration/runtime_instance_observers.php
+
   windows-runtime-observer:
     name: Windows PHP runtime observer contract
     runs-on: windows-latest
