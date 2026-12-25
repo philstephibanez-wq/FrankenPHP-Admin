@@ -152,8 +152,8 @@ final readonly class AdministratorMfaService
                     'used_at' => null,
                 ]);
             }
-            $this->connection->commit();
             $this->audit->record($accountId, 'admin.mfa.recovery.regenerated', ['result' => 'success']);
+            $this->connection->commit();
         } catch (\Throwable $exception) {
             if ($this->connection->isTransactionActive()) {
                 $this->connection->rollBack();

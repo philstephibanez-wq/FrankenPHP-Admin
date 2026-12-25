@@ -44,7 +44,7 @@ final readonly class SecurityAuditLogger
                 continue;
             }
 
-            $safeDetails[$key] = is_string($value) ? mb_substr($value, 0, 200) : $value;
+            $safeDetails[$key] = is_string($value) ? substr($value, 0, 200) : $value;
         }
 
         $this->connection->insert('fpa_security_audit_events', [
