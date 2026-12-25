@@ -51,3 +51,31 @@ For each Runtime Target referenced by a VirtualHost, the resolver:
 7. returns the observed TCP endpoint without guessing a host or port.
 
 No Caddy configuration is generated, written, activated or reloaded by this service. The result can be passed to the pure Site Model V3 builder only by a later, explicitly integrated orchestration step.
+
+
+## Read-only platform observers
+
+The application selects an observer only when the host platform detector confirms a supported native service manager:
+
+- Linux with systemd: `SystemdRuntimeInstanceObserver`.
+- Windows with SCM: `WindowsScmRuntimeInstanceObserver`.
+- Other platforms or Linux without systemd: `UnavailableRuntimeInstanceObserver`.
+
+### Linux / systemd
+
+The observer reads the unit's `LoadState`, `ActiveState` and `MainPID` through `systemctl show`. It resolves `/proc/<pid>/exe`, hashes the executable currently mapped by the process, and compares it with the attested Runtime Distribution digest. It then reads listening TCP sockets through `ss -H -ltnp` and selects the socket(s) owned by that exact PID.
+
+### Windows / SCM
+
+The observer reads service state and PID through `sc.exe queryex`. It uses read-only PowerShell CIM and `Get-NetTCPConnection` queries to obtain the process executable path and listening sockets owned by that PID. The executable is hashed locally and compared with the attested Runtime Distribution digest.
+
+### Common fail-closed rules
+
+- Only service state RUNNING with a positive process ID is eligible.
+- The process executable must be readable and its SHA-256 must match the registered Runtime Distribution.
+- A listener must be attributable to the same process ID.
+- Exactly one distinct, explicit, non-wildcard IP:port endpoint must be found. Multiple listeners, wildcard-only binds, inaccessible process metadata or missing OS tools yield `ready=false` and no endpoint.
+- No service start, stop, enable, disable, registration, configuration update, firewall change or Caddy reload is performed.
+- The platform observer is an inspection mechanism, not a service lifecycle manager.
+
+The standalone observer contract test exercises both platform adapters using mocked command results and a temporary executable. It does not replace execution on native Windows and Linux hosts.
