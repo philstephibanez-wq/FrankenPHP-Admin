@@ -10,4 +10,5 @@ enum IdentityAccountStatus: string
     case ACTIVE = 'ACTIVE';
     case SUSPENDED = 'SUSPENDED';
     case DISABLED = 'DISABLED';
+    case DELETED = 'DELETED';
 }
