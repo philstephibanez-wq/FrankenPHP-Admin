@@ -6053,12 +6053,6 @@
                 "url": "https://github.com/opis/uri.git",
                 "reference": "d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47"
             },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/opis/uri/zipball/1.2.0",
-                "reference": "d3d5d7fd43acb178d2e1b18b2ab8235c47",
-                "shasum": ""
-            },
             "require": {
                 "opis/string": "^2.0",
                 "php": "^7.4 || ^8.0"
