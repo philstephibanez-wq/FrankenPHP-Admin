@@ -110,7 +110,10 @@ final readonly class RuntimeRegistryService
                     continue;
                 }
 
-                if ($existing !== $runtime) {
+                $existingComparable = $existing;
+                $runtimeComparable = $runtime;
+                unset($existingComparable['registered_at'], $runtimeComparable['registered_at']);
+                if ($existingComparable !== $runtimeComparable) {
                     throw new RuntimeException('Collision d’identité runtime : les métadonnées existantes diffèrent.');
                 }
 
@@ -131,7 +134,7 @@ final readonly class RuntimeRegistryService
      */
     private function acquireLock(int $mode)
     {
-        $directory = $this->ensureRegistryDirectory();
+        $this->ensureRegistryDirectory();
         $lockPath = $this->registryPath . '.lock';
         $handle = fopen($lockPath, 'c');
         if ($handle === false) {
