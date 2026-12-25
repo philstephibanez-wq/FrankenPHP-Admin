@@ -84,7 +84,29 @@ final class SiteModelV3DomainValidatorTest extends TestCase
         $document->maintenance->scope = 'component';
 
         self::assertStringContainsString(
-            'portée doit être site',
+            'propriété legacy interdite',
+            implode(' ', $this->validator->validate($document))
+        );
+    }
+
+    public function testRejectsLegacyMaintenanceAdapter(): void
+    {
+        $document = $this->validDocument();
+        $document->maintenance->adapter = 'none';
+
+        self::assertStringContainsString(
+            'propriété legacy interdite',
+            implode(' ', $this->validator->validate($document))
+        );
+    }
+
+    public function testRejectsNonStandardMaintenanceEndpoint(): void
+    {
+        $document = $this->validDocument();
+        $document->maintenance->endpoint = '/maintenance';
+
+        self::assertStringContainsString(
+            'endpoint standard absent ou invalide',
             implode(' ', $this->validator->validate($document))
         );
     }
@@ -110,7 +132,7 @@ final class SiteModelV3DomainValidatorTest extends TestCase
             "reference": "local:frankenphp-php85",
             "php": {"version": "8.5.1", "build_profile": "static", "thread_safety": "zts"}
           }],
-          "maintenance": {"scope": "site", "adapter": "none"}
+          "maintenance": {"contract": "frankenphp-admin-maintenance-v1", "endpoint": "/.well-known/frankenphp-admin/maintenance"}
         }
         JSON
         );
