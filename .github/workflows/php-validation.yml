@@ -64,3 +64,23 @@ jobs:
 
       - name: Verify read-only runtime instance observers
         run: php tests/Integration/runtime_instance_observers.php
+
+  mailing-integration:
+    name: Transactional mailing DBAL integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP and SQLite
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_sqlite
+          coverage: none
+
+      - name: Install locked dependencies
+        run: composer install --no-interaction --prefer-dist --no-scripts
+
+      - name: Verify mailing persistence, verification and templates
+        run: php tests/Integration/mailing_database.php
