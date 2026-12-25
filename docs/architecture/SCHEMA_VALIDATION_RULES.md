@@ -69,7 +69,8 @@ Service lifecycle validation is separate from the Runtime Profile schema.
 
 | Case | Expected result |
 |---|---|
-| Valid Site with one or more VirtualHosts and Runtime Targets | Accept |
+| Valid Site with one or more VirtualHosts, absolute document roots and Runtime Targets | Accept |
+| Missing or relative VirtualHost document root | Reject |
 | Missing schema version | Reject |
 | Unknown top-level or nested property | Reject |
 | Duplicate identifiers in one collection | Reject |
