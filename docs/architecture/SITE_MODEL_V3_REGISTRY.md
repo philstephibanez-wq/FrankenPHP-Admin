@@ -28,7 +28,7 @@ Its envelope is versioned independently from the Site document schema:
 - State for removed Site IDs is discarded.
 - Protected Sites cannot be put into maintenance.
 
-The registry uses shared/exclusive file locks, strict JSON decoding, domain validation, complete writes to a private temporary file, flush/fsync where available, and atomic replacement. A missing registry is treated as an empty V3 registry; malformed or unsupported data fails closed.
+The registry exposes atomic `saveDocument()`, `deleteDocument()` and `replaceDocuments()` operations. Single-document create/update does not replace unrelated Sites; delete also removes the deleted Site's desired maintenance state. Protected Sites cannot be deleted, put into maintenance, or demoted by clearing their protection flag.\n\nThe registry uses shared/exclusive file locks, strict JSON decoding, domain validation, complete writes to a private temporary file, flush/fsync where available, and atomic replacement. A missing registry is treated as an empty V3 registry; malformed or unsupported data fails closed.
 
 ## Separation from the legacy registry
 
@@ -50,7 +50,7 @@ This operation **does not validate the candidate with Caddy/FrankenPHP and does 
 ## Current limitations
 
 - The V3 registry is an explicit service boundary; existing dashboard CRUD and Messenger operations still use the legacy registry.
-- There is not yet a complete administrative workflow for importing, editing or deleting V3 documents.
+- The registry now supports single-document create/update/delete at the service boundary. There is not yet a dashboard CRUD workflow or an authenticated import/edit/delete interface for V3 documents.
 - Caddy/FrankenPHP validation must be supplied by a platform-aware validator before V3 candidate generation can be considered operationally ready.
 - Site availability (ON/OFF) is not yet represented in the V3 candidate builder. This integration currently carries desired maintenance state only.
 - TLS `provided` remains rejected until a certificate resolver exists.
