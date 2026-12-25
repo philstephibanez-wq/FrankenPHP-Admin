@@ -7,7 +7,9 @@ namespace App\Command;
 use App\Identity\IdentityAccountStatus;
 use App\Identity\IdentityAccountType;
 use App\Identity\Provider\ExternalIdentity;
+use App\Security\SecurityAuditLogger;
 use App\Service\IdentityAccountStore;
+use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -26,8 +28,7 @@ final class ProvisionAdministratorCommand extends Command
         private readonly IdentityAccountStore $accounts,
         private readonly Connection $connection,
         private readonly SecurityAuditLogger $audit,
-    )
-    {
+    ) {
         parent::__construct();
     }
 
@@ -84,7 +85,7 @@ final class ProvisionAdministratorCommand extends Command
                 'result' => 'success',
             ]);
             $this->connection->commit();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($this->connection->isTransactionActive()) {
                 $this->connection->rollBack();
             }
