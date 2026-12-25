@@ -24,7 +24,7 @@ final readonly class ExternalIdentity
             throw new InvalidArgumentException('Identifiant sujet externe invalide.');
         }
 
-        if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        if ($email !== null && (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
             throw new InvalidArgumentException('Adresse e-mail externe invalide.');
         }
 
