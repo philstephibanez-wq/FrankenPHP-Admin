@@ -20,7 +20,8 @@
       },
       "tls": {
         "mode": "internal"
-      }
+      },
+      "document_root": "/srv/sites/public-site/public"
     }
   ],
   "runtime_targets": [
