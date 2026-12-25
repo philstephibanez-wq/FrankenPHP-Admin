@@ -1,9 +1,9 @@
 security:
-    # The administrator authenticator and provider are deliberately not
-    # configured yet. Until they exist, the application fails closed.
+    # The administrator provider resolves pre-provisioned identities only.
+    # No authenticator is configured yet, so the application fails closed.
     providers:
         administrator_provider:
-            id: App\\Security\\AdministratorUserProvider
+            id: App\Security\AdministratorUserProvider
 
     firewalls:
         main:
