@@ -58,6 +58,24 @@ GitHub et Meta ne doivent pas être présentés comme des fournisseurs OIDC nati
 - Jetons d'accès externes chiffrés au repos s'ils doivent être conservés ; conservation minimale, révocation et suppression à la déliaison.
 - Aucun jeton externe n'est réutilisé comme jeton d'accès aux applications clientes.
 
+## Adaptateur OIDC générique livré
+
+Un premier adaptateur OIDC générique est disponible dans `src/Identity/Provider/OidcProviderAdapter.php`, avec sa configuration immuable `OidcProviderConfiguration`.
+
+Il prend en charge :
+- découverte `/.well-known/openid-configuration` avec comparaison stricte de l'issuer ;
+- Authorization Code avec PKCE S256 ;
+- échange serveur du code d'autorisation ;
+- authentification du client au Token Endpoint par `client_secret_basic` ou `client_secret_post` ;
+- récupération JWKS et sélection non ambiguë d'une clé RSA de signature ;
+- vérification de signature RS256 par OpenSSL ;
+- validation de `iss`, `aud`, `azp`, `sub`, `exp`, `iat`, `nbf` et `nonce` ;
+- refus des endpoints non HTTPS, des redirections HTTP automatiques et des en-têtes JWT de références de clés distantes.
+
+Les tests PHPUnit couvrent le parcours d'autorisation, la validation d'un ID Token valide et les refus de signature, issuer, audience, nonce, expiration et clé inconnue.
+
+**Limite explicite :** cet adaptateur n'est pas encore enregistré avec des identifiants client, n'est pas raccordé à un contrôleur de callback ou à la gestion des transactions state/nonce côté session. Il ne rend donc pas encore un bouton Google opérationnel. La validation de `state` reste une responsabilité obligatoire du futur orchestrateur de callback avant l'appel à `resolveIdentity()`.
+
 ## Sécurité
 
 - Authorization Code Flow lorsque disponible ; validation de state contre login-CSRF.
