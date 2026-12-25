@@ -63,7 +63,7 @@ The 26 Platform source and test files from the local audit archive have been pub
 The following points remain before treating this layer as production-ready:
 - Windows behavior has only unit-level simulated coverage; no real Windows execution has been performed.
 - systemd behavior has only unit-level simulated coverage; no real service inspection has been run as part of this audit.
-- `ProcessRunner` maps Symfony Process timeout exceptions to an explicit `timedOut` result. The timeout regression test is present; PHPUnit execution remains pending in the native project environment.
+- `ProcessRunner` maps Symfony Process timeout exceptions to an explicit `timedOut` result. The PHPUnit 12.5.50 suite now runs in CI: 119 tests and 283 assertions passed on PHP 8.4.29.
 - `PlatformDetector` identifies Windows SCM from the OS family; actual `sc.exe` availability is established later by executable resolution.
 - `ExecutableResolver` deliberately excludes `.bat` and `.cmd`; this limitation must be surfaced in installer diagnostics.
 - The process result contract and platform adapters are not yet wired to installer workflows.
