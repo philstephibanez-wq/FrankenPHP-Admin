@@ -21,7 +21,7 @@ final class EmailVerificationService
     ) {
     }
 
-    public function requestVerification(string $subjectId, string $email): string
+    public function requestVerification(string $subjectId, string $email): void
     {
         $subjectId = trim($subjectId);
         $email = trim($email);
@@ -77,7 +77,6 @@ final class EmailVerificationService
             throw $exception;
         }
 
-        return $token;
     }
 
     public function isPending(string $token): bool
