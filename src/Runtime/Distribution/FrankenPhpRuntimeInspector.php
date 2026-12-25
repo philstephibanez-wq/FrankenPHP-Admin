@@ -98,6 +98,11 @@ final readonly class FrankenPhpRuntimeInspector
         }
 
         foreach ($installed->fileDigests as $name => $digest) {
+            if (preg_match('/\A[A-Za-z0-9][A-Za-z0-9._+-]{0,127}\z/', $name) !== 1
+                || str_contains($name, '..')
+                || preg_match('/\Asha256:[a-f0-9]{64}\z/', $digest) !== 1) {
+                throw new RuntimeException('Manifeste du runtime installé invalide.');
+            }
             $path = $directory . DIRECTORY_SEPARATOR . $name;
             if (!is_file($path) || is_link($path)
                 || !hash_equals($digest, 'sha256:' . hash_file('sha256', $path))) {
@@ -107,16 +112,27 @@ final readonly class FrankenPhpRuntimeInspector
 
         $executableDigest = 'sha256:' . hash_file('sha256', $executable);
         if (!hash_equals($installed->executableDigest, $executableDigest)
-            || !hash_equals($sourceInspection->executableDigest, $executableDigest)) {
-            throw new RuntimeException('Le binaire installé ne correspond pas au binaire inspecté avant installation.');
+            || !hash_equals($sourceInspection->executableDigest, $executableDigest)
+            || $sourceInspection->operatingSystem !== $platform->operatingSystem
+            || $sourceInspection->architecture !== $platform->architecture) {
+            throw new RuntimeException('Le binaire installé ne correspond pas au binaire ou à la plateforme inspectée avant installation.');
         }
 
-        return $this->probeExecutable(
+        $installedInspection = $this->probeExecutable(
             $executable,
             $expectedFrankenPhpVersion,
             $platform,
             $sourceInspection->artifactDigest,
         );
+        if ($installedInspection->phpVersion !== $sourceInspection->phpVersion
+            || $installedInspection->phpVersionId !== $sourceInspection->phpVersionId
+            || $installedInspection->threadSafe !== $sourceInspection->threadSafe
+            || $installedInspection->phpSapi !== $sourceInspection->phpSapi
+            || $installedInspection->extensions !== $sourceInspection->extensions) {
+            throw new RuntimeException('Le runtime installé ne reproduit pas les caractéristiques PHP vérifiées avant installation.');
+        }
+
+        return $installedInspection;
     }
 
     private function assertWindowsExtraction(
