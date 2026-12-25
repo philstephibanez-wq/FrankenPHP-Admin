@@ -66,6 +66,9 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
             (string) $account['email'],
             is_string($account['display_name'] ?? null) ? $account['display_name'] : null,
             $user->getGoogleSubject(),
+            $user->isMfaAuthenticated() && $this->mfa->hasEnabledFactor($user->getUserIdentifier())
+                ? $user->getMfaAuthenticatedAt()
+                : null,
         );
     }
 

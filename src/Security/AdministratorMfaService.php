@@ -107,6 +107,14 @@ final readonly class AdministratorMfaService
         return $enabled;
     }
 
+    public function hasEnabledFactor(string $accountId): bool
+    {
+        $this->assertActiveAdministrator($accountId);
+        $factor = $this->factor($accountId);
+
+        return $factor !== null && $factor['enabled_at'] !== null;
+    }
+
     public function verifyCode(string $accountId, string $code): bool
     {
         $this->assertActiveAdministrator($accountId);
