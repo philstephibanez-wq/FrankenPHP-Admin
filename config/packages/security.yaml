@@ -18,8 +18,8 @@ security:
                 scope: ['openid', 'email']
                 user_identifier_claim: sub
                 check_path: /oidc/callback
-                start_path: /admin/login/oidc/start
-                failure_path: /admin/login/failed
+                start_path: /login/oidc/start
+                failure_path: /login/failed
                 default_target_path: /admin/mfa/challenge
                 always_use_default_target_path: true
             logout:
@@ -31,7 +31,38 @@ security:
     access_control:
         - { path: '^/identity/personal/google/(start|callback)$', roles: PUBLIC_ACCESS }
         - { path: '^/identity/personal/logout$', roles: PUBLIC_ACCESS }
-        - { path: '^/admin/login(?:/failed)?$', roles: PUBLIC_ACCESS }
+        - { path: '^/login(?:/failed)?
+        - { path: '^/login/oidc/start
+        - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
+        - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/admin/logout$', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/', roles: ROLE_ADMIN }
+, roles: PUBLIC_ACCESS }
+        - { path: '^/admin/login(?:/failed)?
+        - { path: '^/admin/login/oidc/start$', roles: PUBLIC_ACCESS }
+        - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
+        - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/admin/logout$', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/', roles: ROLE_ADMIN }
+, roles: PUBLIC_ACCESS }
+        - { path: '^/admin/login/oidc/start$', roles: PUBLIC_ACCESS }
+        - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
+        - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/admin/logout$', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/', roles: ROLE_ADMIN }
+, roles: PUBLIC_ACCESS }
+        - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
+        - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/admin/logout$', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/', roles: ROLE_ADMIN }
+, roles: PUBLIC_ACCESS }
+        - { path: '^/admin/login(?:/failed)?
+        - { path: '^/admin/login/oidc/start$', roles: PUBLIC_ACCESS }
+        - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
+        - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/admin/logout$', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/', roles: ROLE_ADMIN }
+, roles: PUBLIC_ACCESS }
         - { path: '^/admin/login/oidc/start$', roles: PUBLIC_ACCESS }
         - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
         - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
