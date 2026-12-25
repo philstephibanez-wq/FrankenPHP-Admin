@@ -14,10 +14,13 @@ use PHPUnit\Framework\TestCase;
 
 final class DistributionCandidateTest extends TestCase
 {
+    private const VALID_DIGEST = 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
     private function candidate(
         ?string $phpVersion = '8.5.14',
         DistributionVerificationState $verification = DistributionVerificationState::ATTESTATION_VERIFIED,
-        ?string $digest = 'sha256:' . 'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a'.'a',
+        ?string $digest = self::VALID_DIGEST,
+        string $sourceUri = 'https://github.com/php/frankenphp/releases',
     ): DistributionCandidate {
         return new DistributionCandidate(
             'frankenphp-linux-x86_64-1.14.2',
@@ -26,7 +29,7 @@ final class DistributionCandidateTest extends TestCase
             $phpVersion,
             OperatingSystem::LINUX,
             Architecture::X86_64,
-            'https://github.com/php/frankenphp/releases',
+            $sourceUri,
             'frankenphp-linux-x86_64',
             $digest,
             $verification,
@@ -60,5 +63,11 @@ final class DistributionCandidateTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->candidate(digest: 'sha256:invalid');
+    }
+
+    public function testNonHttpsSourceIsRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->candidate(sourceUri: 'http://example.test/distribution');
     }
 }
