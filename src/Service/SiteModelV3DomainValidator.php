@@ -140,11 +140,11 @@ final class SiteModelV3DomainValidator
                 continue;
             }
 
-            $normalized = str_replace('\\\\', '/', trim($path));
+            $normalized = str_replace('\\', '/', trim($path));
             $absolute = str_starts_with($normalized, '/')
                 || preg_match('/\\A[A-Za-z]:\\//', $normalized) === 1;
             if (!$absolute || preg_match('~(?:^|/)\\.\\.(?:/|$)~', $normalized) === 1
-                || strpbrk($normalized, "\";{}\\r\\n") !== false) {
+                || strpbrk($normalized, "\";{}" . "\\r\\n") !== false) {
                 $errors[] = sprintf('virtual_hosts[%d].document_root: chemin absolu natif requis, sans traversal ni syntaxe Caddy.', $index);
             }
         }
