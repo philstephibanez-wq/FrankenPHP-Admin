@@ -138,7 +138,7 @@ The checksum check establishes consistency with the digest returned by GitHub's 
 
 The verifier refuses to proceed unless the staging artifact is still readable and its SHA-256 matches the digest recorded at acquisition time. A non-zero CLI exit, invalid JSON, empty attestation result or subject digest mismatch fails closed. The acquired artifact transitions to `ATTESTATION_VERIFIED` only after all checks pass.
 
-GitHub CLI performs the cryptographic attestation verification and validates the repository identity. The integration also pins the platform-specific upstream workflow with `--signer-workflow`: `static.yaml` for Linux/macOS and `windows.yaml` for Windows. The source repository and signer workflow are therefore both constrained. GitHub CLI must be installed separately; this verifier does not install it or alter system services.
+GitHub CLI performs the cryptographic attestation verification and validates the repository identity. The integration also pins the platform-specific upstream workflow with `--signer-workflow`: `static.yaml` for Linux/macOS and `windows.yaml` for Windows. The source repository and signer workflow are therefore both constrained. GitHub CLI **2.102.0 or newer** is required. Versions up to 2.101.0 had a `--signer-workflow` prefix-matching vulnerability; the verifier checks the installed CLI version before invoking attestation verification. GitHub CLI must be installed separately; this verifier does not install it or alter system services.
 
 The verification result is evidence for the staged artifact only. It does not install the distribution or register a runtime.
 
