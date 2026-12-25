@@ -263,142 +263,17 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "scope",
-        "adapter"
+        "contract",
+        "endpoint"
       ],
       "properties": {
-        "scope": {
-          "const": "site"
-        },
-        "adapter": {
-          "enum": [
-            "http",
-            "local",
-            "caddy",
-            "none"
-          ]
+        "contract": {
+          "const": "frankenphp-admin-maintenance-v1"
         },
         "endpoint": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "base_url",
-            "status",
-            "update"
-          ],
-          "properties": {
-            "base_url": {
-              "type": "string",
-              "format": "uri"
-            },
-            "status": {
-              "type": "string",
-              "pattern": "^/"
-            },
-            "update": {
-              "type": "string",
-              "pattern": "^/"
-            },
-            "capabilities": {
-              "type": "string",
-              "pattern": "^/"
-            }
-          }
-        },
-        "authentication": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "type"
-          ],
-          "properties": {
-            "type": {
-              "enum": [
-                "none",
-                "bearer",
-                "basic",
-                "platform"
-              ]
-            },
-            "secret_ref": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 255
-            }
-          },
-          "allOf": [
-            {
-              "if": {
-                "properties": {
-                  "type": {
-                    "enum": [
-                      "bearer",
-                      "basic"
-                    ]
-                  }
-                },
-                "required": [
-                  "type"
-                ]
-              },
-              "then": {
-                "required": [
-                  "secret_ref"
-                ]
-              }
-            }
-          ]
-        },
-        "timeout_seconds": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 60,
-          "default": 5
+          "const": "/.well-known/frankenphp-admin/maintenance"
         }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "adapter": {
-                "const": "http"
-              }
-            },
-            "required": [
-              "adapter"
-            ]
-          },
-          "then": {
-            "required": [
-              "endpoint",
-              "authentication"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "adapter": {
-                "enum": [
-                  "local",
-                  "caddy",
-                  "none"
-                ]
-              }
-            },
-            "required": [
-              "adapter"
-            ]
-          },
-          "then": {
-            "not": {
-              "required": [
-                "endpoint"
-              ]
-            }
-          }
-        }
-      ]
+      }
     }
   }
 }
