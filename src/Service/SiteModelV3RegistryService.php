@@ -102,6 +102,10 @@ final readonly class SiteModelV3RegistryService
                 if ($existing->site->id !== $siteId) {
                     continue;
                 }
+                if (($existing->site->protected ?? false) === true
+                    && ($document->site->protected ?? false) !== true) {
+                    throw new RuntimeException('Un Site V3 protégé ne peut pas perdre sa protection.');
+                }
                 $registry['sites'][$index] = $document;
                 $updated = true;
                 break;
