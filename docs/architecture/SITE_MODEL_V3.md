@@ -72,12 +72,13 @@ Acceptance of a request is not proof of execution. A successful command is not p
 V2 is a legacy format. Migration to V3 must be explicit and loss-aware:
 - remove `site.mode`;
 - remove `components`;
-- convert each VirtualHost component target to the corresponding declared Runtime Target;
-- move component runtime associations to the Site's `runtime_targets` collection;
+- convert each VirtualHost component target only when the referenced Component declares exactly one existing Runtime Target;
+- preserve the Site's declared `runtime_targets` collection without component ownership;
+- reject a routed Component with zero or multiple runtime references as ambiguous; do not guess a routing target;
 - convert maintenance to Site scope;
 - remove component aggregation semantics.
 
-The mapper must reject ambiguous component-to-runtime mappings rather than guessing. The original V2 declaration must remain unchanged until the V3 document has been validated and accepted.
+The implementation is `App\\Service\\SiteModelV2ToV3Mapper`. It clones the V2 document, rejects ambiguous component-to-runtime mappings rather than guessing, and leaves the original V2 declaration unchanged. The resulting V3 document must still pass the V3 JSON Schema and domain validator before it is accepted.
 
 ## 8. Operational safety
 
