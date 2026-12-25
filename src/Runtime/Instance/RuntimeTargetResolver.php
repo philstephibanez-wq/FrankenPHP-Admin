@@ -28,7 +28,7 @@ final readonly class RuntimeTargetResolver
     /**
      * Resolve only targets actually referenced by VirtualHosts.
      *
-     * @return array<string, string> Runtime Target ID => verified TCP upstream.
+     * @return array<string, RuntimeTargetResolution> Runtime Target ID => verified resolution.
      */
     public function resolveSite(stdClass $siteDocument): array
     {
@@ -134,47 +134,22 @@ final readonly class RuntimeTargetResolver
             );
         }
 
-        return array_map(
-            static fn (RuntimeTargetResolution $resolution): string => $resolution->upstream,
-            $resolved,
-        );
+        return $resolved;
     }
 
     /**
-     * @return array<string, RuntimeTargetResolution>
+     * Adapter for SiteConfigurationBuilder, which accepts target ID => TCP upstream.
+     *
+     * @return array<string, string>
      */
-    public function resolveSiteDetails(stdClass $siteDocument): array
+    public function resolveUpstreams(stdClass $siteDocument): array
     {
-        $upstreams = $this->resolveSite($siteDocument);
-        $details = [];
-        foreach ($upstreams as $targetId => $upstream) {
-            $target = null;
-            foreach ($siteDocument->runtime_targets as $candidate) {
-                if ($candidate instanceof stdClass && ($candidate->id ?? null) === $targetId) {
-                    $target = $candidate;
-                    break;
-                }
-            }
-            if (!$target instanceof stdClass) {
-                throw new RuntimeException(sprintf('Runtime Target perdu pendant la résolution : %s.', $targetId));
-            }
-
-            foreach ($this->instanceRegistry->listInstances() as $instance) {
-                if ($instance->runtimeTargetId !== $targetId || $instance->runtimeTargetReference !== $target->reference) {
-                    continue;
-                }
-                $runtime = $this->runtimeRegistry->getRuntime($instance->runtimeId);
-                $details[$targetId] = new RuntimeTargetResolution(
-                    $targetId,
-                    $instance->runtimeId,
-                    $instance->id,
-                    $upstream,
-                    (string) $runtime['executable_digest'],
-                );
-                break;
-            }
+        $resolutions = $this->resolveSite($siteDocument);
+        $upstreams = [];
+        foreach ($resolutions as $targetId => $resolution) {
+            $upstreams[$targetId] = $resolution->upstream;
         }
 
-        return $details;
+        return $upstreams;
     }
 }
