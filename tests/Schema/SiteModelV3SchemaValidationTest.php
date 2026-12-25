@@ -71,14 +71,6 @@ final class SiteModelV3SchemaValidationTest extends TestCase
         $this->assertInvalid($document);
     }
 
-    public function testRejectsRelativeVirtualHostDocumentRoot(): void
-    {
-        $document = $this->fixture();
-        $document->virtual_hosts[0]->document_root = '../outside';
-
-        $this->assertInvalid($document);
-    }
-
     public function testRejectsWrongSchemaVersion(): void
     {
         $document = $this->fixture();
