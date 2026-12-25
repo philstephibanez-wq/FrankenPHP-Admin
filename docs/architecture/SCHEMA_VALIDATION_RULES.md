@@ -1,8 +1,8 @@
 # Schema and Domain Validation Rules
 
 **Status:** proposed validation contract  
-**Scope:** Site Model V2 and Runtime Profile V1  
-**Related schemas:** [Site V2](../../schemas/site-v2.schema.json), [Runtime Profile V1](../../schemas/runtime-profile-v1.schema.json)
+**Scope:** Site Model V3 and Runtime Profile V1  
+**Related schemas:** [Site V3](../../schemas/site-v3.schema.json), [Runtime Profile V1](../../schemas/runtime-profile-v1.schema.json)
 
 ## 1. Validation layers
 
@@ -10,34 +10,30 @@ Validation is split into distinct layers. A JSON Schema success is not proof tha
 
 1. Parsing: reject malformed JSON or YAML and duplicate mapping keys.
 2. Schema validation: validate types, required fields, enumerations, formats and local structural constraints.
-3. Domain validation: validate references, uniqueness across collections, MONO/MULTI rules and cross-field invariants.
+3. Domain validation: validate references, uniqueness across collections and cross-field invariants.
 4. Environment preflight: inspect filesystem paths, runtime availability, TLS material, service capabilities and network reachability.
 5. Deployment validation: validate generated candidate configuration without applying it.
 
 Each layer returns structured violations with a stable code, JSON Pointer, message and severity. A later layer must not run when an earlier layer has blocking errors.
 
-## 2. Site Model V2 domain invariants
+## 2. Site Model V3 invariants
 
-The JSON Schema defines local object structure. The application must additionally enforce:
+In addition to JSON Schema validation:
 
-- Site, VirtualHost, Component and Runtime Target identifiers are unique within their respective collections.
-- A MONO Site has no Components.
-- A MULTI Site has at least two Components.
-- Every VirtualHost target resolves to a declared Runtime Target or Component according to target type.
-- Every Component Runtime Target reference resolves to a declared Runtime Target.
-- Every Runtime Target referenced by a VirtualHost or Component exists.
+- Site, VirtualHost and Runtime Target identifiers are valid and unique within their respective collections.
+- Every VirtualHost target resolves to a declared Runtime Target.
+- Runtime Target types and references are supported and explicit.
 - Hostname/listener combinations do not create conflicting bindings unless an explicit supported sharing rule exists.
-- HTTPS requires an explicit TLS mode and the corresponding certificate/provider requirements.
-- HTTP does not accept a TLS mode that enables HTTPS on the same declaration.
-- HTTP maintenance requires an endpoint and authentication declaration.
-- Bearer and Basic authentication require a secret reference. Secret values are never accepted in the declaration.
-- Component-scoped maintenance must reference declared Components.
-- The selected aggregation policy must be explicit for MULTI maintenance.
-- Protected-site restrictions are enforced by application use cases, not only by schema or UI validation.
+- Scheme, port, bind address and TLS declarations are internally consistent.
+- Every Site declares the mandatory maintenance presentation contract.
+- Every VirtualHost exposes the fixed maintenance endpoint and its Site-owned static page.
+- Maintenance routing preserves the endpoint, redirects only HTML navigation with HTTP 302, and returns HTTP 503 for non-HTML requests and unsafe methods.
+- Clear-text secrets, legacy adapters and component aggregation fields are rejected.
+- Protected-Site restrictions are enforced by application use cases, not only by schema or UI validation.
 
 The schema cannot establish filesystem existence, service availability, extension compatibility, secret resolution or network reachability. Those are environment preflight checks.
 
-## 3. Runtime Profile V1 domain invariants
+## 3. Runtime Profile V1 invariants
 
 In addition to schema validation:
 
@@ -60,7 +56,7 @@ Service lifecycle validation is separate from the Runtime Profile schema.
 - Web requests cannot supply arbitrary executable paths, unit names, container IDs or command arguments.
 - Start, stop, restart, reload and boot-policy operations are distinct capabilities.
 - Unsupported operations are rejected before execution.
-- A disruptive operation identifies all dependent Sites, VirtualHosts, Components and Runtime Targets.
+- A disruptive operation identifies all dependent Sites, VirtualHosts and Runtime Targets.
 - Protected-resource and authorization policies are checked before execution.
 - Stop, restart and disable operations require explicit confirmation.
 - Operation state and observed service state are stored separately.
@@ -69,27 +65,25 @@ Service lifecycle validation is separate from the Runtime Profile schema.
 
 ## 5. Minimum test matrix
 
-### Site Model V2 schema and domain tests
+### Site Model V3 schema and domain tests
 
 | Case | Expected result |
 |---|---|
-| Valid MONO Site with one Runtime Target | Accept |
-| Valid MULTI Site with two Components | Accept |
+| Valid Site with one or more VirtualHosts and Runtime Targets | Accept |
 | Missing schema version | Reject |
 | Unknown top-level or nested property | Reject |
 | Duplicate identifiers in one collection | Reject |
-| MONO Site with Components | Reject |
-| MULTI Site with fewer than two Components | Reject |
 | VirtualHost references an unknown Runtime Target | Reject |
-| VirtualHost references an unknown Component | Reject |
-| Component references an unknown Runtime Target | Reject |
+| Unsupported Runtime Target type | Reject |
+| Duplicate hostname/listener binding | Reject |
 | Invalid port or scheme | Reject |
 | HTTPS without TLS declaration | Reject |
 | HTTP with an HTTPS TLS mode | Reject |
-| HTTP maintenance without endpoint | Reject |
-| Bearer authentication without secret reference | Reject |
+| Missing maintenance contract | Reject |
+| Non-standard maintenance endpoint | Reject |
+| Legacy adapter, credential or aggregation property | Reject |
 | Clear-text secret field | Reject |
-| Duplicate hostname/listener binding | Reject unless explicit sharing is supported |
+| Maintenance endpoint unavailable during preflight | Reject activation or report preflight failure |
 
 ### Runtime Profile V1 schema and domain tests
 
@@ -126,7 +120,7 @@ Service lifecycle validation is separate from the Runtime Profile schema.
 - Unit tests use fixed fixtures and fake providers.
 - No test invokes systemd, Docker, FrankenPHP, package managers or shell commands on the host.
 - Integration tests use isolated containers or disposable service fixtures.
-- Tests must never read or modify the live site registry, its backups, Caddy configuration or EZStudio installation.
+- Tests must never read or modify the live Site registry, its backups, Caddy configuration or hosted application data.
 - Tests assert that read-only discovery has no mutation side effects.
 - Tests assert that provider failures cannot be converted into successful observed states.
 
