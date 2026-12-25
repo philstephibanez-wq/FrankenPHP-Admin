@@ -1,6 +1,6 @@
 # Site Model V2 — Architecture Contract
 
-**Status:** proposed domain contract  
+**Status:** legacy input contract — superseded by [Site Model V3](SITE_MODEL_V3.md). Do not extend V2 for new features.  
 **Scope:** FrankenPHP Admin  
 **Supersedes:** the illustrative site declaration in the initial virtual-host architecture document where the two differ.  
 **Compatibility:** the current JSON registry remains the runtime source during the migration.
