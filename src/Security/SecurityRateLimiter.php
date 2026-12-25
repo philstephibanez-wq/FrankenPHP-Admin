@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\ParameterType;
 use InvalidArgumentException;
 
 final readonly class SecurityRateLimiter
@@ -64,6 +65,20 @@ final readonly class SecurityRateLimiter
                 $windowSeconds, $now, $now,
                 $windowSeconds, $now, $maxAttempts, $now + $blockSeconds,
                 $this->utcNow(), $bucketKey, $now,
+            ],
+            [
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+                ParameterType::INTEGER,
+                ParameterType::STRING,
+                ParameterType::STRING,
+                ParameterType::INTEGER,
             ],
         );
 
