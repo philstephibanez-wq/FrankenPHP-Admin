@@ -23,7 +23,6 @@ final class MailDeliveryStore
         string $subject,
         string $template,
         string $purpose,
-        array $context,
     ): void {
         $this->connection->insert('admin_mail_deliveries', [
             'id' => $id,
