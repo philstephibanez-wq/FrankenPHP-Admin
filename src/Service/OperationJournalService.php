@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Platform\Filesystem\ApplicationPathResolver;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class OperationJournalService
 {
+    private readonly string $deployPath;
+
     public function __construct(
         #[Autowire('%env(CADDY_DEPLOY_PATH)%')]
-        private readonly string $deployPath,
+        string $deployPath,
+        ApplicationPathResolver $pathResolver,
     ) {
+        $this->deployPath = $pathResolver->resolve($deployPath);
     }
 
     public function getRecent(int $limit = 20): array
     {
-        $path = rtrim($this->deployPath, '/') . '/operations.jsonl';
+        $path = rtrim($this->deployPath, '/\\\\') . '/operations.jsonl';
 
         if (!is_file($path) || !is_readable($path)) {
             return [];

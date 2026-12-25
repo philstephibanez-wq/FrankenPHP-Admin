@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Platform\Filesystem\ApplicationPathResolver;
+use App\Platform\Process\FrankenPhpConfigurationValidator;
 use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final class CaddyConfigurationManager
 {
+    private readonly string $deployPath;
+
     public function __construct(
         private readonly SiteRegistryService $registry,
         private readonly SiteModelV3RegistryService $siteModelV3Registry,
         private readonly SiteConfigurationBuilder $builder,
         private readonly \App\Runtime\Instance\RuntimeTargetResolver $runtimeTargetResolver,
-        #[Autowire('%kernel.project_dir%')]
-        private readonly string $projectDir,
+        private readonly FrankenPhpConfigurationValidator $configurationValidator,
         #[Autowire('%env(CADDY_DEPLOY_PATH)%')]
-        private readonly string $deployPath,
+        string $deployPath,
+        ApplicationPathResolver $pathResolver,
     ) {
+        $this->deployPath = $pathResolver->resolve($deployPath);
     }
 
     public function prepare(string $siteId, string $state): array
@@ -55,7 +60,7 @@ final class CaddyConfigurationManager
             throw new RuntimeException('Répertoire de déploiement inaccessible.');
         }
 
-        $candidate = $this->deployPath . '/candidate.Caddyfile';
+        $candidate = rtrim($this->deployPath, '/\\') . DIRECTORY_SEPARATOR . 'candidate.Caddyfile';
         $temporary = $candidate . '.' . bin2hex(random_bytes(6)) . '.tmp';
 
         try {
@@ -72,23 +77,7 @@ final class CaddyConfigurationManager
             }
         }
 
-        $command = [
-            '/usr/bin/frankenphp',
-            'validate',
-            '--config',
-            $candidate,
-            '--adapter',
-            'caddyfile',
-        ];
-
-        $process = new \Symfony\Component\Process\Process($command);
-        $process->run();
-
-        if (!$process->isSuccessful()) {
-            throw new RuntimeException(
-                "Configuration Caddy invalide :\n" . $process->getErrorOutput()
-            );
-        }
+        $this->configurationValidator->validate($candidate);
 
         return [
             'site_id' => $siteId,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Platform\Filesystem\ApplicationPathResolver;
 use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -11,10 +12,14 @@ final class SiteRegistryService
 {
     private const AVAILABILITIES = ['ON', 'OFF'];
 
+    private readonly string $registryPath;
+
     public function __construct(
         #[Autowire('%env(SITES_REGISTRY_PATH)%')]
-        private readonly string $registryPath,
+        string $registryPath,
+        ApplicationPathResolver $pathResolver,
     ) {
+        $this->registryPath = $pathResolver->resolve($registryPath);
     }
 
     public function listSites(): array
