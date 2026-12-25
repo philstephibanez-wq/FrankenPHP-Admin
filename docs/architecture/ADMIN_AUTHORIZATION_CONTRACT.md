@@ -156,7 +156,7 @@ Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTT
 - [x] Journal d'audit DBAL pour le cycle de vie MFA.
 - [x] Tests PHPUnit unitaires du principal, du TOTP, de l'anti-rejeu et du rate limiting ajoutés.
 - [ ] Génération QR code d'enrôlement.
-- [ ] Tests HTTP Symfony de bout en bout et vérification du cookie/session.
+- [ ] Tests HTTP Symfony de bout en bout et vérification du cookie/session. Un premier harness Kernel HTTP est ajouté (`tests/Integration/admin_http_security.php`) pour vérifier les routes publiques, les alias `/login`, les refus anonymes sur dashboard/MFA/logout et la méthode POST de déconnexion ; validation CI encore en attente. Il ne couvre pas encore l'échange OIDC simulé ni l'élévation MFA.
 - [ ] Révocation administrative de sessions et invalidation globale après suspension.
 - [ ] Rôles et permissions fines, voters et contrôles au niveau des services.
 - [ ] Audit de toutes les opérations privilégiées et propagation de l'initiateur dans Messenger.
