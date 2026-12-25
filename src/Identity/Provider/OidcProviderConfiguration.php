@@ -8,6 +8,9 @@ use InvalidArgumentException;
 
 final readonly class OidcProviderConfiguration
 {
+    /**
+     * @param list<string> $scopes
+     */
     public function __construct(
         public string $identifier,
         public string $issuer,
@@ -15,6 +18,7 @@ final readonly class OidcProviderConfiguration
         public string $clientSecret,
         public array $scopes = ['openid', 'profile', 'email'],
         public int $clockSkewSeconds = 60,
+        public TokenEndpointAuthenticationMethod $tokenAuthenticationMethod = TokenEndpointAuthenticationMethod::CLIENT_SECRET_BASIC,
     ) {
         if (preg_match('/^[a-z][a-z0-9._-]{1,63}$/D', $identifier) !== 1) {
             throw new InvalidArgumentException('Identifiant de fournisseur OIDC invalide.');
