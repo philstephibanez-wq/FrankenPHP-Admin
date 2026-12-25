@@ -66,6 +66,10 @@ $upstreams = ['runtime-85' => '127.0.0.1:9085'];
 
 $maintenance = $builder->buildSiteModelV3([$document], $upstreams, ['sample-site' => true]);
 assertCaddyGeneration(
+    str_contains($maintenance, 'method GET HEAD'),
+    'The static maintenance endpoint must only serve safe methods.'
+);
+assertCaddyGeneration(
     str_contains($maintenance, 'root * "/srv/sites/sample/public"'),
     'Maintenance page must be served from the VirtualHost document root.'
 );
