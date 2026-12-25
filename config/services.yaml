@@ -22,8 +22,8 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
-    App\\Platform\\Process\\ProcessExecutorInterface:
-        alias: App\\Platform\\Process\\ProcessRunner
+    App\Platform\Process\ProcessExecutorInterface:
+        alias: App\Platform\Process\ProcessRunner
 
-    App\\Platform\\Service\\ServiceManagerInterface:
-        factory: ['@App\\Platform\\Service\\PlatformServiceManagerFactory', 'create']
+    App\Platform\Service\ServiceManagerInterface:
+        factory: ['@App\Platform\Service\PlatformServiceManagerFactory', 'create']
