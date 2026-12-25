@@ -6,7 +6,6 @@ namespace App\Identity\Provider;
 
 use JsonException;
 use RuntimeException;
-use App\\Identity\\Provider\\TokenEndpointAuthenticationMethod;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Throwable;
 
