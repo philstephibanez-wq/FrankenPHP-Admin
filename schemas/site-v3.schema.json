@@ -77,7 +77,8 @@
         "scheme",
         "bind",
         "port",
-        "target"
+        "target",
+        "document_root"
       ],
       "properties": {
         "id": {
@@ -148,6 +149,12 @@
               "maxLength": 255
             }
           }
+        },
+        "document_root": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Absolute native filesystem path to the VirtualHost document root (Unix, Windows drive or UNC)."
         }
       },
       "allOf": [
