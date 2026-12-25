@@ -9,6 +9,7 @@ enum RuntimeServiceInstanceState: string
     case UNKNOWN = 'unknown';
     case STOPPED = 'stopped';
     case STARTING = 'starting';
+    case STOPPING = 'stopping';
     case RUNNING = 'running';
     case DEGRADED = 'degraded';
 }
