@@ -97,6 +97,9 @@ jobs:
       - name: Verify mailing persistence, verification and templates
         run: php tests/Integration/mailing_database.php
 
+      - name: Verify Identity Core DBAL schema and provider links
+        run: php tests/Integration/identity_database.php
+
   turnstile-integration:
     name: Cloudflare Turnstile verification contract
     runs-on: ubuntu-latest
