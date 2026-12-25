@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Symfony\\Component\\Yaml\\Yaml;
+use Symfony\Component\Yaml\Yaml;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
@@ -21,7 +21,7 @@ if (($firewalls['main']['provider'] ?? null) !== 'administrator_provider') {
     throw new RuntimeException('Le firewall doit utiliser le provider administrateur DBAL.');
 }
 
-if (($security['providers']['administrator_provider']['id'] ?? null) !== 'App\\Security\\AdministratorUserProvider') {
+if (($security['providers']['administrator_provider']['id'] ?? null) !== 'App\Security\AdministratorUserProvider') {
     throw new RuntimeException('Le provider administrateur propriétaire est absent.');
 }
 
@@ -89,4 +89,4 @@ if (($logoutRoute['path'] ?? null) !== '/admin/logout'
     throw new RuntimeException('La route de déconnexion doit refuser GET et accepter uniquement POST.');
 }
 
-fwrite(STDOUT, "Politique administrateur, Google OIDC, MFA et déconnexion vérifiés.\\n");
+fwrite(STDOUT, "Politique administrateur, Google OIDC, MFA et déconnexion vérifiés.\n");
