@@ -6055,7 +6055,7 @@
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/opis/uri/zipball/d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47",
+                "url": "https://api.github.com/repos/opis/uri/zipball/1.2.0",
                 "reference": "d3d5d7fd43acb178d2e1b18b2ab8235c47",
                 "shasum": ""
             },
