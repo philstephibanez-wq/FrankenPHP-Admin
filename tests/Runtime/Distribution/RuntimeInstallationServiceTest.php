@@ -6,9 +6,15 @@ namespace App\Tests\Runtime\Distribution;
 
 use App\Platform\Model\Architecture;
 use App\Platform\Model\OperatingSystem;
+use App\Platform\Model\PlatformInfo;
+use App\Platform\Process\ProcessExecutorInterface;
+use App\Platform\Process\ProcessResult;
 use App\Runtime\Distribution\DistributionVerificationState;
 use App\Runtime\Distribution\RuntimeInspection;
 use App\Runtime\Distribution\RuntimeInstallationService;
+use App\Runtime\Distribution\FrankenPhpRuntimeInspector;
+use App\Runtime\Distribution\RuntimeInstallationWorkflow;
+use App\Runtime\Registry\RuntimeRegistryService;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -80,6 +86,58 @@ final class RuntimeInstallationServiceTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('altéré');
         $service->install($this->inspection(), $runtimeRoot);
+    }
+
+
+    public function testWorkflowInstallsReinspectsAndRegistersInstalledExecutable(): void
+    {
+        $runtimeRoot = $this->root . DIRECTORY_SEPARATOR . 'runtimes';
+        mkdir($runtimeRoot);
+        $registryPath = $this->root . DIRECTORY_SEPARATOR . 'registry' . DIRECTORY_SEPARATOR . 'runtimes.json';
+
+        $phpInfo = json_encode([
+            'version' => '8.5.14',
+            'version_id' => 80514,
+            'zts' => true,
+            'sapi' => 'cli',
+            'extensions' => ['Core', 'PDO', 'pdo_sqlite', 'intl'],
+        ], JSON_THROW_ON_ERROR);
+        $executor = new class($phpInfo) implements ProcessExecutorInterface {
+            private int $calls = 0;
+            public function __construct(private string $phpInfo)
+            {
+            }
+            public function run(
+                array $command,
+                ?string $workingDirectory = null,
+                array $environment = [],
+                ?float $timeout = 30.0,
+            ): ProcessResult {
+                $this->calls++;
+                return $this->calls === 1
+                    ? new ProcessResult(0, 'FrankenPHP v1.14.2 PHP 8.5.14', '')
+                    : new ProcessResult(0, $this->phpInfo, '');
+            }
+        };
+
+        $workflow = new RuntimeInstallationWorkflow(
+            new RuntimeInstallationService(),
+            new FrankenPhpRuntimeInspector($executor),
+            new RuntimeRegistryService($registryPath),
+        );
+        $sourceInspection = $this->inspection();
+        $result = $workflow->installInspectAndRegister(
+            $sourceInspection,
+            'candidate-linux-1.14.2-php-8.5.14',
+            '1.14.2',
+            $runtimeRoot,
+            new PlatformInfo(OperatingSystem::LINUX, Architecture::X86_64, PHP_BINARY, DIRECTORY_SEPARATOR, null),
+        );
+
+        self::assertSame($result['installation']->executablePath, $result['inspection']->executablePath);
+        self::assertSame($result['installation']->executablePath, $result['registry_entry']['executable_path']);
+        self::assertSame('8.5.14', $result['registry_entry']['php_version']);
+        self::assertSame('attestation_verified', $result['registry_entry']['verification']);
     }
 
     private function inspection(): RuntimeInspection
