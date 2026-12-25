@@ -197,6 +197,22 @@ final readonly class SiteModelV3RegistryService
                 $validated[] = $document;
             }
 
+            foreach ($current['sites'] as $existing) {
+                if (($existing->site->protected ?? false) !== true) {
+                    continue;
+                }
+                $protectedId = $existing->site->id;
+                if (!isset($ids[$protectedId])) {
+                    throw new RuntimeException(sprintf('Le Site V3 protégé ne peut pas être supprimé : %s.', $protectedId));
+                }
+                foreach ($validated as $replacement) {
+                    if ($replacement->site->id === $protectedId
+                        && ($replacement->site->protected ?? false) !== true) {
+                        throw new RuntimeException(sprintf('Le Site V3 protégé ne peut pas perdre sa protection : %s.', $protectedId));
+                    }
+                }
+            }
+
             $states = [];
             foreach ($current['maintenance_states'] as $siteId => $enabled) {
                 if (isset($ids[$siteId])) {
