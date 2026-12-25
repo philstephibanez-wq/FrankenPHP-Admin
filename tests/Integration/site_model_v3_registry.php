@@ -123,6 +123,15 @@ JSON,
     );
 
     expectSiteV3RegistryFailure(
+        static function () use ($registry, $document): void { $registry->replaceDocuments([$document('alpha'), $document('gamma')]); },
+        'Bulk replacement must not remove a protected Site.',
+    );
+    expectSiteV3RegistryFailure(
+        static function () use ($registry, $document): void { $registry->replaceDocuments([$document('alpha'), $document('beta'), $document('protected', false), $document('gamma')]); },
+        'Bulk replacement must not demote a protected Site.',
+    );
+
+    expectSiteV3RegistryFailure(
         static function () use ($registry): void { $registry->deleteDocument('protected'); },
         'Protected Sites must not be deleted.',
     );
