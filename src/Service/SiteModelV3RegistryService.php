@@ -326,7 +326,7 @@ final readonly class SiteModelV3RegistryService
     }
 
     /** @return resource */
-    private function acquireLock(int $mode)
+    private function acquireLock(int $mode): mixed
     {
         $directory = dirname($this->registryPath);
         if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
@@ -345,7 +345,7 @@ final readonly class SiteModelV3RegistryService
     }
 
     /** @param resource $handle */
-    private function releaseLock($handle): void
+    private function releaseLock(mixed $handle): void
     {
         flock($handle, LOCK_UN);
         fclose($handle);
