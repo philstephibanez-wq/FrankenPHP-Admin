@@ -1,0 +1,7 @@
+{% extends 'emails/layout.html.twig' %}
+{% block content %}
+    <h1>Vérifiez votre adresse e-mail</h1>
+    <p>Une demande de vérification a été effectuée pour cette adresse.</p>
+    <p><a class="button" href="{{ verify_url }}">Vérifier mon adresse</a></p>
+    <p>Ce lien est valable {{ expires_minutes }} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>
+{% endblock %}
