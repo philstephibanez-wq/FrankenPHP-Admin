@@ -67,8 +67,7 @@ final readonly class RuntimeTargetResolver
             $matches = array_values(array_filter(
                 $instances,
                 static fn (RuntimeServiceInstance $instance): bool =>
-                    $instance->runtimeTargetId === $targetId
-                    && $instance->runtimeTargetReference === $target->reference,
+                    $instance->runtimeTargetId === $targetId,
             ));
             if (count($matches) !== 1) {
                 throw new RuntimeException(sprintf(
@@ -79,6 +78,9 @@ final readonly class RuntimeTargetResolver
             }
 
             $instance = $matches[0];
+            if ($instance->runtimeTargetReference !== $target->reference) {
+                throw new RuntimeException(sprintf('Référence déclarée incohérente pour le Runtime Target "%s".', $targetId));
+            }
             $runtime = $this->runtimeRegistry->getRuntime($instance->runtimeId);
             if (($runtime['verification'] ?? null) !== DistributionVerificationState::ATTESTATION_VERIFIED->value
                 || !is_string($runtime['executable_path'] ?? null)
