@@ -86,7 +86,8 @@ V2 is a legacy format. Migration to V3 must be explicit and loss-aware:
 - preserve the Site's declared `runtime_targets` collection;
 - reject ambiguous component-to-runtime mappings rather than guessing;
 - do not silently translate legacy maintenance control adapters, credentials or aggregation settings into the presentation contract;
-- require an explicit migration step to install and verify the Site-owned static maintenance page on every VirtualHost.
+- require an explicit migration step to install and verify the Site-owned static maintenance page on every VirtualHost;
+- require an explicit, reviewed document-root mapping for every VirtualHost because V2 does not define that property.
 
 The resulting V3 document must pass the V3 JSON Schema and domain validator before it is accepted.
 
