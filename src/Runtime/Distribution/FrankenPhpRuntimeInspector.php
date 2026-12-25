@@ -72,6 +72,8 @@ final readonly class FrankenPhpRuntimeInspector
             throw new RuntimeException('Le binaire FrankenPHP n’est pas exécutable.');
         }
 
+        $executableDigest = 'sha256:' . hash_file('sha256', $executableRealPath);
+
         $versionResult = $this->processExecutor->run([$executableRealPath, 'version'], timeout: 20.0);
         if (!$versionResult->isSuccessful()) {
             throw new RuntimeException('La commande FrankenPHP version a échoué : ' . trim($versionResult->stderr));
@@ -142,6 +144,7 @@ final readonly class FrankenPhpRuntimeInspector
             architecture: $platform->architecture,
             extensions: array_values(array_unique($extensions)),
             artifactDigest: $artifactDigest,
+            executableDigest: $executableDigest,
             executablePath: $executablePath,
         );
     }
