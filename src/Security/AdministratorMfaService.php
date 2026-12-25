@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use RuntimeException;
-use SodiumException;
 
 final readonly class AdministratorMfaService
 {
