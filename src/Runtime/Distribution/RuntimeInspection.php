@@ -9,6 +9,7 @@ use App\Platform\Model\OperatingSystem;
 
 final readonly class RuntimeInspection
 {
+    public DistributionVerificationState $verification;
     /**
      * @param list<string> $extensions
      */
@@ -24,6 +25,8 @@ final readonly class RuntimeInspection
         public string $artifactDigest,
         public string $executableDigest,
         public string $executablePath,
+        DistributionVerificationState $verification = DistributionVerificationState::ATTESTATION_VERIFIED,
     ) {
+        $this->verification = $verification;
     }
 }
