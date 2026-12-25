@@ -176,9 +176,6 @@ final class SiteModelV3DomainValidator
     /**
      * @param list<string> $errors
      */
-    /**
-     * @param list<string> $errors
-     */
     private function validateMaintenance(mixed $maintenance, array &$errors): void
     {
         if (!$maintenance instanceof stdClass) {
@@ -200,5 +197,4 @@ final class SiteModelV3DomainValidator
             }
         }
     }
-
 }
