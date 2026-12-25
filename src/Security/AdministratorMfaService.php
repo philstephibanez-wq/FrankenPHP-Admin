@@ -152,6 +152,10 @@ final readonly class AdministratorMfaService
     public function regenerateRecoveryCodes(string $accountId): array
     {
         $this->assertEnabledFactor($accountId);
+        if (!$this->rateLimiter->consume('admin_mfa_recovery_regenerate', $accountId, 3, 3600, 3600)) {
+            $this->audit->record($accountId, 'admin.mfa.recovery.regeneration.rate_limited', ['result' => 'blocked']);
+            throw new RuntimeException('Régénération des codes de récupération temporairement bloquée.');
+        }
         $codes = [];
         $now = $this->utcNow();
 

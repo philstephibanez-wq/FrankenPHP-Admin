@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Codes de récupération · FrankenPHP Admin{% endblock %}
+
+{% block body %}
+<main class="container">
+    <h1>Codes de récupération</h1>
+    <p>Chaque code ne peut être utilisé qu’une seule fois. Cette liste ne sera plus affichée. Conservez-la dans un emplacement sûr, séparé de votre appareil TOTP.</p>
+    <ul>
+        {% for recovery_code in recovery_codes %}
+            <li><code>{{ recovery_code }}</code></li>
+        {% endfor %}
+    </ul>
+    <p><a href="{{ path('admin_mfa_challenge') }}">Continuer vers la vérification MFA</a></p>
+</main>
+{% endblock %}

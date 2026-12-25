@@ -125,7 +125,37 @@ final readonly class AdministratorMfaController
             return new RedirectResponse($this->urlGenerator->generate('admin_mfa_enroll'));
         }
 
-        return new RedirectResponse($this->urlGenerator->generate('admin_mfa_challenge'));
+        $recoveryCodes = $this->mfa->regenerateRecoveryCodes($user->getUserIdentifier());
+
+        return new Response($this->twig->render('security/admin_mfa_recovery_codes.html.twig', [
+            'recovery_codes' => $recoveryCodes,
+        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store']);
+    }
+
+    #[Route('/admin/mfa/recovery/regenerate', name: 'admin_mfa_recovery_regenerate', methods: ['POST'])]
+    public function regenerateRecoveryCodes(Request $request): Response
+    {
+        $user = $this->administrator();
+        if (!$user->isMfaAuthenticated()) {
+            throw new AccessDeniedException('Une session MFA administrateur est obligatoire.');
+        }
+        if (!$this->csrf->isTokenValid(new CsrfToken(
+            'admin_mfa_recovery_regenerate',
+            (string) $request->request->get('_token', ''),
+        ))) {
+            throw new AccessDeniedException('Jeton CSRF de régénération invalide.');
+        }
+
+        $code = trim((string) $request->request->get('code', ''));
+        if (!$this->mfa->verifyCode($user->getUserIdentifier(), $code)) {
+            throw new AccessDeniedException('Une nouvelle validation TOTP est obligatoire.');
+        }
+
+        $recoveryCodes = $this->mfa->regenerateRecoveryCodes($user->getUserIdentifier());
+
+        return new Response($this->twig->render('security/admin_mfa_recovery_codes.html.twig', [
+            'recovery_codes' => $recoveryCodes,
+        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store']);
     }
 
     private function administrator(): AdministratorUser
