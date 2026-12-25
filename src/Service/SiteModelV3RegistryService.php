@@ -86,6 +86,88 @@ final readonly class SiteModelV3RegistryService
     }
 
     /**
+     * Create or update one Site Model V3 document without replacing other Sites.
+     */
+    public function saveDocument(stdClass $document): void
+    {
+        $this->assertValidDocument($document);
+
+        $lock = $this->acquireLock(LOCK_EX);
+        try {
+            $registry = $this->readRegistry();
+            $siteId = $document->site->id;
+            $updated = false;
+
+            foreach ($registry['sites'] as $index => $existing) {
+                if ($existing->site->id !== $siteId) {
+                    continue;
+                }
+                $registry['sites'][$index] = $document;
+                $updated = true;
+                break;
+            }
+
+            if (!$updated) {
+                $registry['sites'][] = $document;
+            }
+
+            $this->writeRegistry($registry);
+        } finally {
+            $this->releaseLock($lock);
+        }
+    }
+
+    /**
+     * Delete one Site Model V3 document and its desired maintenance state.
+     *
+     * Protected Sites cannot be deleted through this service.
+     */
+    public function deleteDocument(string $siteId): void
+    {
+        $lock = $this->acquireLock(LOCK_EX);
+        try {
+            $registry = $this->readRegistry();
+            $found = false;
+
+            foreach ($registry['sites'] as $index => $document) {
+                if ($document->site->id !== $siteId) {
+                    continue;
+                }
+                if (($document->site->protected ?? false) === true) {
+                    throw new RuntimeException('Un Site V3 protégé ne peut pas être supprimé.');
+                }
+
+                array_splice($registry['sites'], $index, 1);
+                unset($registry['maintenance_states'][$siteId]);
+                $found = true;
+                break;
+            }
+
+            if (!$found) {
+                throw new RuntimeException(sprintf('Site Model V3 inconnu : %s.', $siteId));
+            }
+
+            $this->writeRegistry($registry);
+        } finally {
+            $this->releaseLock($lock);
+        }
+    }
+
+    private function assertValidDocument(stdClass $document): void
+    {
+        if (($document->schema_version ?? null) !== 3
+            || !is_string($document->site->id ?? null)
+            || $document->site->id === '') {
+            throw new RuntimeException('Chaque entrée doit être un document Site Model V3 avec un identifiant Site.');
+        }
+
+        $errors = $this->validator->validate($document);
+        if ($errors !== []) {
+            throw new RuntimeException('Site Model V3 invalide : ' . implode(' ', $errors));
+        }
+    }
+
+    /**
      * Replace the V3 document collection as one atomic operation.
      *
      * @param list<stdClass> $documents
@@ -98,13 +180,10 @@ final readonly class SiteModelV3RegistryService
             $validated = [];
             $ids = [];
             foreach ($documents as $document) {
-                if (!$document instanceof stdClass || ($document->schema_version ?? null) !== 3) {
+                if (!$document instanceof stdClass) {
                     throw new RuntimeException('Chaque entrée du registre doit être un document Site Model V3.');
                 }
-                $errors = $this->validator->validate($document);
-                if ($errors !== []) {
-                    throw new RuntimeException('Site Model V3 invalide : ' . implode(' ', $errors));
-                }
+                $this->assertValidDocument($document);
 
                 $siteId = $document->site->id;
                 if (isset($ids[$siteId])) {
