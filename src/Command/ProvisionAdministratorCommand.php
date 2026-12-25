@@ -22,7 +22,11 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final class ProvisionAdministratorCommand extends Command
 {
-    public function __construct(private readonly IdentityAccountStore $accounts)
+    public function __construct(
+        private readonly IdentityAccountStore $accounts,
+        private readonly Connection $connection,
+        private readonly SecurityAuditLogger $audit,
+    )
     {
         parent::__construct();
     }
@@ -64,14 +68,28 @@ final class ProvisionAdministratorCommand extends Command
             return Command::SUCCESS;
         }
 
-        $accountId = $this->accounts->createAccount(
-            IdentityAccountType::ADMINISTRATOR,
-            IdentityAccountStatus::ACTIVE,
-            $email,
-            true,
-            $displayName,
-        );
-        $this->accounts->linkProvider($accountId, new ExternalIdentity('google', $subject, $email, true));
+        $this->connection->beginTransaction();
+        try {
+            $accountId = $this->accounts->createAccount(
+                IdentityAccountType::ADMINISTRATOR,
+                IdentityAccountStatus::ACTIVE,
+                $email,
+                true,
+                $displayName,
+            );
+            $this->accounts->linkProvider($accountId, new ExternalIdentity('google', $subject, $email, true));
+            $this->audit->record(null, 'admin.identity.provisioned', [
+                'provider' => 'google',
+                'target_account_id' => $accountId,
+                'result' => 'success',
+            ]);
+            $this->connection->commit();
+        } catch (\\Throwable $exception) {
+            if ($this->connection->isTransactionActive()) {
+                $this->connection->rollBack();
+            }
+            throw $exception;
+        }
 
         $io->success(sprintf('Compte administrateur créé : %s', $accountId));
         $io->note('La connexion reste soumise à la validation Google et à l’enrôlement MFA TOTP.');
