@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\\Security\\TurnstileVerifier;
-use Symfony\\Component\\HttpClient\\MockHttpClient;
-use Symfony\\Component\\HttpClient\\Response\\MockResponse;
+use App\Security\TurnstileVerifier;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
@@ -74,4 +74,4 @@ assertTurnstile(!$unavailable->verify('token', 'admin_login')->valid, 'Unavailab
 $disabled = new TurnstileVerifier($successClient, 'test-secret', 'admin.logandplay.com', false);
 assertTurnstile(!$disabled->verify('test-token', 'admin_login')->valid, 'Disabled mode must never silently accept a challenge.');
 
-echo "PASS: Cloudflare Turnstile verification contract\\n";
+echo "PASS: Cloudflare Turnstile verification contract\n";
