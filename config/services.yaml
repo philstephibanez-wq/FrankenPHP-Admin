@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 
 parameters:
+    turnstile_empty: ''
+    turnstile_disabled: false
 
 services:
     _defaults:
@@ -18,6 +20,12 @@ services:
 
     App\\Runtime\\Instance\\RuntimeInstanceObserverInterface:
         factory: ['@App\\Runtime\\Instance\\RuntimeInstanceObserverFactory', 'create']
+
+    App\\Security\\TurnstileVerifier:
+        arguments:
+            $secretKey: '%env(default:turnstile_empty:TURNSTILE_SECRET_KEY)%'
+            $expectedHostname: '%env(default:turnstile_empty:TURNSTILE_HOSTNAME)%'
+            $enabled: '%env(bool:default:turnstile_disabled:TURNSTILE_ENABLED)%'
 
     App\\MessageHandler\\SendTransactionalEmailHandler:
         arguments:
