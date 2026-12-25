@@ -44,7 +44,7 @@ final class EmailVerificationService
         if (is_string($lastRequestAt)) {
             $lastRequest = new DateTimeImmutable($lastRequestAt, new DateTimeZone('UTC'));
             if (($now->getTimestamp() - $lastRequest->getTimestamp()) < 60) {
-                throw new \\RuntimeException('Une demande vient déjà d’être envoyée. Réessayez dans une minute.');
+                throw new \RuntimeException('Une demande vient déjà d’être envoyée. Réessayez dans une minute.');
             }
         }
 
