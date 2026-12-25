@@ -1,33 +1,30 @@
 # Site Model V3 — Site-centric architecture contract
 
 **Status:** target domain contract for implementation.  
-**Supersedes:** the proposed V2 model. V2 remains a legacy input format during migration; it is not the active domain model.  
 **Scope:** FrankenPHP Admin.
 
 ## 1. Core rule
 
 A **Site is the single business and lifecycle unit** managed by FrankenPHP Admin. The model does not classify Sites as `MONO` or `MULTI` and does not introduce a business entity named Component or sub-application.
 
-A Site may have any number of domain names, VirtualHosts, listeners, addresses, ports, FrankenPHP runtime targets, runtime distributions, service dependencies, deployment endpoints and maintenance settings. These cardinalities are independent. None determines the identity or type of a Site.
+A Site may have any number of domain names, VirtualHosts, listeners, addresses, ports, FrankenPHP runtime targets, runtime distributions, service dependencies and deployment endpoints. These cardinalities are independent. None determines the identity or type of a Site.
 
 ## 2. Domain model
 
 | Entity | Responsibility |
 |---|---|
 | Site | Business identity, lifecycle, availability and protection boundary. |
-| VirtualHost | Network entry point: hostnames, scheme, bind address, port, TLS and target. |
+| VirtualHost | Network entry point: hostnames, scheme, bind address, port, TLS and runtime target. |
 | Runtime Target | A Site-associated FrankenPHP execution target. |
 | FrankenPHP Distribution | An installable or installed FrankenPHP build, including its embedded PHP version and build characteristics. |
 | Service Instance | An OS/container service that may host one or several Sites. |
-| Maintenance Policy | Site-level desired state, adapter configuration and independent observation. |
+| Maintenance Contract | The mandatory HTTP presentation contract implemented by each hosted Site. |
 
 A Service Instance is not owned by a single Site by assumption. Several Sites may share one service. A Site may depend on several runtime targets or service instances.
 
 ## 3. Declarative Site document
 
-The formal contract is `schemas/site-v3.schema.json`.
-
-A Site document contains `schema_version`, Site identity/name/protection, `virtual_hosts`, `runtime_targets` and a Site-level `maintenance` policy. It does not contain `mode`, `components`, component-level maintenance or component aggregation. Unknown fields are rejected.
+A Site document contains `schema_version`, Site identity/name/protection, `virtual_hosts`, `runtime_targets` and a mandatory `maintenance` declaration. It does not contain `mode`, `components`, component-level maintenance or component aggregation. Unknown fields are rejected.
 
 Each VirtualHost routes directly to a Runtime Target declared by the Site document. Runtime Target identifiers and VirtualHost identifiers are unique within that document.
 
@@ -41,11 +38,24 @@ A standard FrankenPHP binary embeds one PHP build. Different PHP versions theref
 
 Composer remains an independent dependency-management tool. It must run with a PHP interpreter satisfying the target project's platform requirements. That Composer interpreter is not automatically a managed Site runtime.
 
-## 5. Maintenance and state
+## 5. Maintenance contract
 
-Maintenance is owned by the Site. The hosted application remains responsible for its maintenance page and assets. FrankenPHP Admin may request and observe the Site maintenance state through a declared adapter, but must not replace the site's page with a generic administration page.
+Every Site and every VirtualHost must expose the same presentation endpoint:
 
-Desired, operation and observed states are independent:
+`/.well-known/frankenphp-admin/maintenance`
+
+The endpoint serves the Site-owned static file `.well-known/frankenphp-admin/maintenance.html` with HTTP 200, HTML content type and `Cache-Control: no-store`. The file must remain available independently of the normal application runtime.
+
+FrankenPHP Admin is the authority for the desired maintenance state. It generates Caddy routing rules for each VirtualHost:
+- direct requests to the maintenance endpoint remain accessible;
+- HTML navigation requests are temporarily redirected with HTTP 302;
+- non-HTML requests and unsafe methods receive HTTP 503 without redirection;
+- maintenance responses are not cached;
+- disabling maintenance restores normal routing without modifying application code or data.
+
+The endpoint is a presentation resource, not a command API. It does not expose secrets, change maintenance state or require visitor authentication. There is no optional or implicit replacement adapter. A Site that does not implement the contract is not eligible for centrally managed maintenance.
+
+Desired, operation and observed states remain independent:
 
 | Dimension | Values | Meaning |
 |---|---|---|
@@ -63,22 +73,21 @@ Acceptance of a request is not proof of execution. A successful command is not p
 - Hostname/listener bindings are not duplicated.
 - Scheme, port, bind address and TLS declarations are structurally valid.
 - Runtime target type is supported and its FrankenPHP reference is explicit.
-- Maintenance is Site-scoped and adapter configuration is internally consistent.
-- Secrets are referenced indirectly; clear-text credentials are forbidden.
+- The maintenance declaration identifies the mandatory contract and fixed endpoint.
+- No optional adapter, clear-text credential or legacy aggregation field is accepted.
 - Structural validation is separate from environment checks such as file existence, runtime availability, TLS readiness and network reachability.
 
 ## 7. V2 compatibility and migration
 
 V2 is a legacy format. Migration to V3 must be explicit and loss-aware:
-- remove `site.mode`;
-- remove `components`;
-- convert each VirtualHost component target only when the referenced Component declares exactly one existing Runtime Target;
-- preserve the Site's declared `runtime_targets` collection without component ownership;
-- reject a routed Component with zero or multiple runtime references as ambiguous; do not guess a routing target;
-- convert maintenance to Site scope;
-- remove component aggregation semantics.
+- remove legacy Site classification and component declarations;
+- convert each VirtualHost component target only when the referenced legacy component declares exactly one existing Runtime Target;
+- preserve the Site's declared `runtime_targets` collection;
+- reject ambiguous component-to-runtime mappings rather than guessing;
+- do not silently translate legacy maintenance control adapters, credentials or aggregation settings into the presentation contract;
+- require an explicit migration step to install and verify the Site-owned static maintenance page on every VirtualHost.
 
-The implementation is `App\\Service\\SiteModelV2ToV3Mapper`. It clones the V2 document, rejects ambiguous component-to-runtime mappings rather than guessing, and leaves the original V2 declaration unchanged. The resulting V3 document must still pass the V3 JSON Schema and domain validator before it is accepted.
+The resulting V3 document must pass the V3 JSON Schema and domain validator before it is accepted.
 
 ## 8. Operational safety
 
@@ -86,10 +95,12 @@ Schema work and tests are non-deploying. They must not edit live Site declaratio
 
 ## 9. Implementation sequence
 
-1. Adopt V3 as the active Site domain contract.
-2. Add V3 fixtures and schema/domain validation tests.
-3. Implement an explicit V2-to-V3 mapper with ambiguity rejection.
+1. Align the V3 JSON Schema, fixture and domain validator with the mandatory maintenance contract.
+2. Update the V2-to-V3 mapper to reject lossy maintenance migrations and test its failure semantics.
+3. Add V3 schema and domain validation tests.
 4. Refactor runtime-target associations to be Site-scoped.
 5. Keep service-instance inventory independent and support shared services.
-6. Update UI and use cases to operate on Sites, never on a MONO/MULTI classification or Component entity.
-7. Introduce installation and mutation workflows only behind separate reviewed contracts.
+6. Refactor Caddy generation to use the Site Model V3 and implement the maintenance HTTP contract for every VirtualHost.
+7. Add isolated HTTP integration tests for maintenance behavior.
+8. Keep the demonstration as a required, independently manageable Site in every public release.
+9. Add Linux/Windows compatibility tests and operational documentation.
