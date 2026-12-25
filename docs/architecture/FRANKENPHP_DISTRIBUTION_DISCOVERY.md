@@ -1,6 +1,6 @@
 # FrankenPHP Distribution Discovery — Contract V1
 
-**Status:** architecture contract; native release discovery, checksum-checked staging acquisition and GitHub attestation verification partially implemented  
+**Status:** architecture contract; native discovery, checksum-checked acquisition, GitHub attestation verification and embedded-runtime inspection partially implemented  
 **Scope:** discovery and verification of managed FrankenPHP distributions  
 **Related:** [PHP Runtime Management](PHP_RUNTIME_MANAGEMENT.md), [Site Model V3](SITE_MODEL_V3.md)
 
@@ -114,7 +114,7 @@ During the current phase, no OS service operation is permitted. Installing or in
 - No service mutation occurs in discovery, acquisition or verification.
 
 
-## 13. Current provider implementation boundary
+## 14. Current provider implementation boundary
 
 The `GitHubReleaseDistributionCatalog` queries the official latest-release endpoint, filters native assets by detected OS and CPU architecture, and reads GitHub's `digest` field when it contains a valid SHA-256 value.
 
@@ -127,7 +127,7 @@ The `DistributionAcquisitionService` adds a separate staging operation:
 - only then is the temporary file atomically promoted to a content-addressed staging artifact;
 - failed or mismatched downloads are removed.
 
-The checksum check establishes consistency with the digest returned by GitHub's release API. The separate `GitHubAttestationVerifier` now verifies GitHub's signed SLSA provenance and checks that its subject references the exact staged artifact digest. The signer workflow is not yet pinned. The acquired artifact is still not an installed runtime. The provider currently examines the latest release only, not historical releases or Docker manifests, and no embedded PHP version inspection or runtime registration is implemented. Candidates therefore remain non-selectable until those steps exist.
+The checksum check establishes consistency with the digest returned by GitHub's release API. The separate `GitHubAttestationVerifier` now verifies GitHub's signed SLSA provenance and checks that its subject references the exact staged artifact digest. The signer workflow is not yet pinned. The acquired artifact is still not an installed runtime. The provider currently examines the latest release only, not historical releases or Docker manifests, and embedded PHP inspection is now implemented for direct native executables; runtime registration is not implemented. Candidates therefore remain non-selectable until those steps exist.
 
 ## 11. GitHub artifact attestation verification
 
@@ -142,7 +142,21 @@ GitHub CLI performs the cryptographic attestation verification and validates the
 
 The verification result is evidence for the staged artifact only. It does not inspect the embedded PHP runtime, install the distribution or register a runtime.
 
-## 12. Verified upstream snapshot — 2026-12-25
+## 12. Embedded runtime inspection
+
+`FrankenPhpRuntimeInspector` inspects only an artifact already marked `ATTESTATION_VERIFIED`. It re-hashes the staged file before execution and refuses any digest change.
+
+For a native executable, it runs:
+- `frankenphp version` to identify and compare the FrankenPHP version with the expected release;
+- `frankenphp php-cli -r` to query `PHP_VERSION`, `PHP_VERSION_ID`, `PHP_ZTS`, `PHP_SAPI` and `get_loaded_extensions()`.
+
+The resulting `RuntimeInspection` records the detected FrankenPHP/PHP versions, thread-safety mode, SAPI, extensions, platform and verified artifact digest. It does not install or register a runtime.
+
+The executable inspected must currently be the exact same filesystem object as the attested artifact. This deliberately excludes Windows ZIP assets in this iteration: they require a separate safe extraction stage and a policy linking the extracted executable to the attested archive. The inspector does not execute an arbitrary extracted path.
+
+The process is time-limited, but it is not yet isolated in an OS sandbox. The artifact is attested by the upstream publisher before execution; production-grade sandboxing remains a hardening requirement.
+
+## 13. Verified upstream snapshot — 2026-12-25
 
 The following is a dated observation, not a hard-coded availability matrix:
 
