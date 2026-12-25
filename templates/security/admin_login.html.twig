@@ -3,12 +3,48 @@
 {% block title %}Connexion administrateur · FrankenPHP Admin{% endblock %}
 
 {% block body %}
-<main class="container">
-    <h1>Connexion administrateur</h1>
-    <p>Accès réservé aux comptes administrateurs préalablement autorisés.</p>
-    {% if error is defined and error %}
-        <p role="alert">{{ error }}</p>
-    {% endif %}
-    <p><a href="{{ path('_oidc_login_start_main') }}">Se connecter avec Google</a></p>
+<style>
+    .login-wrap { width: min(100%, 560px); margin: clamp(24px, 8vh, 90px) auto; }
+    .login-card { background: #1b2432; border: 1px solid #2c394b; border-radius: 14px; padding: clamp(22px, 5vw, 38px); }
+    .login-kicker { color: #5798ef; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+    .login-title { margin: 10px 0 8px; font-size: clamp(25px, 4vw, 32px); }
+    .login-copy { color: #91a0b4; margin: 0 0 26px; }
+    .provider-list { display: grid; gap: 12px; }
+    .provider-link { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; border: 1px solid #5798ef; border-radius: 8px; background: #203653; color: #edf2f8; font-weight: 750; text-decoration: none; transition: background .15s ease, border-color .15s ease; }
+    .provider-link:hover { background: #294568; }
+    .provider-link:focus-visible { outline: 2px solid #edf2f8; outline-offset: 3px; }
+    .provider-mark { display: inline-grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #fff; color: #4285f4; font-weight: 800; }
+    .provider-disabled { border: 1px dashed #405067; border-radius: 8px; padding: 14px 16px; color: #91a0b4; font-size: 13px; }
+    .login-error { border: 1px solid #8a4444; border-radius: 8px; background: #482929; color: #ffd1d1; padding: 12px 14px; margin: 0 0 18px; }
+    .login-security { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid #2c394b; color: #91a0b4; font-size: 12px; }
+</style>
+<main class="login-wrap">
+    <section class="login-card" aria-labelledby="login-title">
+        <div class="login-kicker">FrankenPHP Admin</div>
+        <h1 class="login-title" id="login-title">Connexion administrateur</h1>
+        <p class="login-copy">Choisissez un fournisseur d’identité autorisé pour accéder à la console.</p>
+
+        {% if error is defined and error %}
+            <p class="login-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <div class="provider-list" aria-label="Fournisseurs d’identité">
+            {% if google_enabled %}
+                <a class="provider-link" href="{{ path('_oidc_login_start_main') }}">
+                    <span class="provider-mark" aria-hidden="true">G</span>
+                    Continuer avec Google
+                </a>
+            {% else %}
+                <div class="provider-disabled" role="status">
+                    Google n’est pas disponible : les identifiants OAuth du serveur ne sont pas configurés.
+                </div>
+            {% endif %}
+        </div>
+
+        <p class="login-security">
+            Accès réservé aux comptes administrateurs préalablement provisionnés.
+            Une vérification MFA est exigée après l’authentification.
+        </p>
+    </section>
 </main>
 {% endblock %}
