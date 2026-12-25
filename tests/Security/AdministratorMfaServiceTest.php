@@ -23,6 +23,9 @@ final class AdministratorMfaServiceTest extends TestCase
             'CREATE TABLE fpa_admin_mfa_factors (account_id VARCHAR(32) PRIMARY KEY, secret_ciphertext TEXT NOT NULL, enabled_at VARCHAR(40) NULL, last_accepted_step BIGINT NULL, created_at VARCHAR(40), updated_at VARCHAR(40))',
         );
         $connection->executeStatement(
+            'CREATE TABLE fpa_security_rate_limits (bucket_key VARCHAR(64) PRIMARY KEY, scope VARCHAR(80), subject_hash VARCHAR(64), window_started_at INTEGER, attempt_count INTEGER, blocked_until INTEGER NULL, updated_at VARCHAR(40))',
+        );
+        $connection->executeStatement(
             'CREATE TABLE fpa_security_audit_events (id VARCHAR(32) PRIMARY KEY, actor_account_id VARCHAR(32) NULL, event_type VARCHAR(80), occurred_at VARCHAR(40), details_json TEXT)',
         );
         $connection->executeStatement(
@@ -34,7 +37,7 @@ final class AdministratorMfaServiceTest extends TestCase
             'account_type' => 'ADMINISTRATOR',
             'status' => 'ACTIVE',
         ]);
-        $service = new AdministratorMfaService($connection, base64_encode(random_bytes(32)), new SecurityAuditLogger($connection));
+        $service = new AdministratorMfaService($connection, base64_encode(random_bytes(32)), new SecurityAuditLogger($connection), new SecurityRateLimiter($connection, 'test-application-secret'));
 
         $enrollment = $service->beginEnrollment($accountId);
         self::assertStringStartsWith('otpauth://totp/', $enrollment['otpauth_uri']);

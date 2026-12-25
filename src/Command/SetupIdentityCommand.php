@@ -126,6 +126,20 @@ final class SetupIdentityCommand extends Command
             $schema->createTable($events);
         }
 
+        if (!$schema->tablesExist(['fpa_security_rate_limits'])) {
+            $limits = new Table('fpa_security_rate_limits');
+            $limits->addColumn('bucket_key', 'string', ['length' => 64]);
+            $limits->addColumn('scope', 'string', ['length' => 80]);
+            $limits->addColumn('subject_hash', 'string', ['length' => 64]);
+            $limits->addColumn('window_started_at', 'integer');
+            $limits->addColumn('attempt_count', 'integer', ['default' => 0]);
+            $limits->addColumn('blocked_until', 'integer', ['notnull' => false]);
+            $limits->addColumn('updated_at', 'string', ['length' => 40]);
+            $limits->setPrimaryKey(['bucket_key']);
+            $limits->addIndex(['scope', 'updated_at'], 'idx_fpa_security_rate_scope_date');
+            $schema->createTable($limits);
+        }
+
         (new SymfonyStyle($input, $output))->success(
             'Tables Identity Core et liaisons fournisseurs initialisées.',
         );

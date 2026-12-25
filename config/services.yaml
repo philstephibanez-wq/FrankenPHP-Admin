@@ -54,3 +54,7 @@ services:
     App\Security\AdministratorMfaService:
         arguments:
             $encryptionKey: '%env(default:admin_mfa_encryption_key_empty:ADMIN_MFA_ENCRYPTION_KEY)%'
+
+    App\Security\SecurityRateLimiter:
+        arguments:
+            $applicationSecret: '%env(APP_SECRET)%'

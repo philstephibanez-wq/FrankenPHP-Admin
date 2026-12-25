@@ -19,6 +19,7 @@ final readonly class AdministratorMfaService
         private Connection $connection,
         private string $encryptionKey,
         private SecurityAuditLogger $audit,
+        private SecurityRateLimiter $rateLimiter,
     ) {
     }
 
@@ -79,6 +80,10 @@ final readonly class AdministratorMfaService
     public function confirmEnrollment(string $accountId, string $code): bool
     {
         $this->assertActiveAdministrator($accountId);
+        if (!$this->rateLimiter->consume('admin_mfa_enrollment', $accountId, 5, 300, 300)) {
+            $this->audit->record($accountId, 'admin.mfa.enrollment.rate_limited', ['factor' => 'totp']);
+            return false;
+        }
         $factor = $this->factor($accountId);
         if ($factor === null || $factor['enabled_at'] !== null) {
             return false;
@@ -105,6 +110,10 @@ final readonly class AdministratorMfaService
     public function verifyCode(string $accountId, string $code): bool
     {
         $this->assertActiveAdministrator($accountId);
+        if (!$this->rateLimiter->consume('admin_mfa_challenge', $accountId, 5, 300, 300)) {
+            $this->audit->record($accountId, 'admin.mfa.challenge.rate_limited', ['factor' => 'totp']);
+            return false;
+        }
         $factor = $this->factor($accountId);
         if ($factor === null || $factor['enabled_at'] === null) {
             return false;
@@ -167,6 +176,10 @@ final readonly class AdministratorMfaService
     public function consumeRecoveryCode(string $accountId, string $code): bool
     {
         $this->assertEnabledFactor($accountId);
+        if (!$this->rateLimiter->consume('admin_mfa_recovery', $accountId, 5, 900, 900)) {
+            $this->audit->record($accountId, 'admin.mfa.recovery.rate_limited', ['factor' => 'recovery_code']);
+            return false;
+        }
         if (preg_match('/^[A-F0-9]{32}$/D', $code) !== 1) {
             return false;
         }
