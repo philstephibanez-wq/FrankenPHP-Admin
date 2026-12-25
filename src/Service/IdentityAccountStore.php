@@ -24,7 +24,7 @@ final class IdentityAccountStore
         bool $emailVerified = false,
         ?string $displayName = null,
     ): string {
-        if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        if ($email !== null && (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
             throw new InvalidArgumentException('Adresse e-mail de compte invalide.');
         }
 
