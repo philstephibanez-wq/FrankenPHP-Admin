@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FrankenPHP Admin</title>
+    <style>
+        body { margin: 0; padding: 28px 12px; background: #f3f5f8; color: #202938; font: 15px/1.6 Arial, sans-serif; }
+        .card { max-width: 600px; margin: 0 auto; padding: 32px; background: #fff; border: 1px solid #e1e6ed; border-radius: 10px; }
+        h1 { font-size: 22px; }
+        .button { display: inline-block; padding: 11px 18px; border-radius: 6px; background: #245c9e; color: #fff; text-decoration: none; }
+        .muted { color: #667085; font-size: 13px; }
+        footer { max-width: 600px; margin: 16px auto; color: #667085; font-size: 12px; text-align: center; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        {% block content %}{% endblock %}
+        <p class="muted">Message automatique envoyé par FrankenPHP Admin. Merci de ne pas répondre.</p>
+    </main>
+    <footer>FrankenPHP Admin</footer>
+</body>
+</html>
