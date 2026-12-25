@@ -4,7 +4,7 @@
 
 Décisions fonctionnelles validées le 25 décembre 2026. Ce document fixe le contrat de conception du chantier suivi par l'issue [#11](https://github.com/philstephibanez-wq/FrankenPHP-Admin/issues/11).
 
-**Ce document n'atteste pas que l'authentification est implémentée.** Tant que les critères de sécurité de l'issue #11 ne sont pas satisfaits et vérifiés, l'application ne doit pas être exposée à un réseau non maîtrisé et le CRUD HTTP Site V3 reste fermé.
+**État au HEAD `ed81bf9` : le parcours administrateur Google OIDC et MFA TOTP est implémenté dans la branche, mais il n'est pas encore validé de bout en bout.** Le firewall Symfony protège le dashboard par `ROLE_ADMIN` et limite les routes MFA au rôle pré-MFA. Le provisionnement reste explicite. Le dernier succès CI identifié porte sur un commit antérieur (`59093d1`), pas sur le HEAD audité. Les tests HTTP, les permissions fines, les contrôles au niveau des services, la révocation des sessions, l'audit global et la validation HTTPS/proxy restent à réaliser. Le CRUD HTTP Site V3 demeure fermé et l'application ne doit pas être exposée à un réseau non maîtrisé.
 
 ## Décisions retenues
 
@@ -26,7 +26,7 @@ Décisions fonctionnelles validées le 25 décembre 2026. Ce document fixe le co
 
 Le projet utilise Symfony 8.2. La version 8.2 fournit nativement l'authenticator `oidc_login` et le provider OIDC. L'implémentation doit s'appuyer sur ce mécanisme plutôt que sur un bundle OAuth tiers non nécessaire.
 
-Dépendances à intégrer et verrouiller avec Composer :
+Dépendances présentes dans le manifeste Composer de la branche :
 - `symfony/security-bundle`, compatible avec Symfony 8.2 ;
 - `web-token/jwt-library`, utilisé par l'authenticator OIDC natif.
 
@@ -98,7 +98,9 @@ Les rôles et permissions sont attribués côté serveur. Les routes sont proté
 
 Les secrets, codes, jetons OIDC et cookies ne sont jamais journalisés.
 
-## Séquence d'implémentation
+## Séquence d'implémentation initiale
+
+Cette séquence décrit le plan initial. Son état courant est résumé dans la section Statut ; les points non validés restent ouverts dans l'issue #11.
 
 1. Ajouter SecurityBundle et ses dépendances, mettre à jour `composer.lock` avec Composer et vérifier l'installation.
 2. Configurer le firewall, les routes OIDC, les sessions et le provider applicatif DBAL.
