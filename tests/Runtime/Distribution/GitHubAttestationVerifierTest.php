@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Runtime\Distribution;
+
+use App\Platform\Process\ExecutableResolver;
+use App\Platform\Process\ProcessExecutorInterface;
+use App\Platform\Process\ProcessResult;
+use App\Runtime\Distribution\AcquiredDistribution;
+use App\Runtime\Distribution\DistributionVerificationState;
+use App\Runtime\Distribution\GitHubAttestationVerifier;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+final class GitHubAttestationVerifierTest extends TestCase
+{
+    private string $artifactPath;
+    private string $digest;
+
+    protected function setUp(): void
+    {
+        $this->artifactPath = tempnam(sys_get_temp_dir(), 'frankenphp-attestation-');
+        self::assertNotFalse($this->artifactPath);
+        file_put_contents($this->artifactPath, 'verified-artifact');
+        $this->digest = 'sha256:' . hash_file('sha256', $this->artifactPath);
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_file($this->artifactPath)) {
+            unlink($this->artifactPath);
+        }
+    }
+
+    public function testSuccessfulGitHubVerificationMustReferenceExactArtifactDigest(): void
+    {
+        $sha256 = substr($this->digest, 7);
+        $json = json_encode([[
+            'verificationResult' => [
+                'statement' => [
+                    'subject' => [['digest' => ['sha256' => $sha256]]],
+                ],
+            ],
+        ]], JSON_THROW_ON_ERROR);
+        $verifier = $this->verifier(new ProcessResult(0, $json, ''));
+
+        $verified = $verifier->verify($this->distribution());
+
+        self::assertSame(DistributionVerificationState::ATTESTATION_VERIFIED, $verified->verification);
+        self::assertSame($this->digest, $verified->digest);
+    }
+
+    public function testSuccessfulCliExitWithoutMatchingSubjectIsRejected(): void
+    {
+        $json = json_encode([[
+            'verificationResult' => [
+                'statement' => [
+                    'subject' => [['digest' => ['sha256' => str_repeat('0', 64)]]],
+                ],
+            ],
+        ]], JSON_THROW_ON_ERROR);
+        $verifier = $this->verifier(new ProcessResult(0, $json, ''));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('ne référence pas le digest exact');
+        $verifier->verify($this->distribution());
+    }
+
+    public function testNonZeroGitHubCliExitIsRejected(): void
+    {
+        $verifier = $this->verifier(new ProcessResult(1, '', 'verification failed'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Échec de la vérification cryptographique');
+        $verifier->verify($this->distribution());
+    }
+
+    private function verifier(ProcessResult $result): GitHubAttestationVerifier
+    {
+        $executor = new class($result) implements ProcessExecutorInterface {
+            public function __construct(private readonly ProcessResult $result)
+            {
+            }
+
+            public function run(
+                array $command,
+                ?string $workingDirectory = null,
+                array $environment = [],
+                ?float $timeout = 30.0,
+            ): ProcessResult {
+                self::assertContains('--repo', $command);
+                self::assertContains('php/frankenphp', $command);
+                self::assertContains('--predicate-type', $command);
+                self::assertContains('https://slsa.dev/provenance/v1', $command);
+
+                return $this->result;
+            }
+        };
+
+        return new GitHubAttestationVerifier(new ExecutableResolver(), $executor, PHP_BINARY);
+    }
+
+    private function distribution(): AcquiredDistribution
+    {
+        return new AcquiredDistribution(
+            'github-release:test',
+            $this->artifactPath,
+            $this->digest,
+            filesize($this->artifactPath),
+            DistributionVerificationState::CHECKSUM_VERIFIED,
+        );
+    }
+}
