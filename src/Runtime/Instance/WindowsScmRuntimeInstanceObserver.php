@@ -147,6 +147,20 @@ final readonly class WindowsScmRuntimeInstanceObserver implements RuntimeInstanc
 
         [$host, $port] = array_values($endpoints)[0];
 
+        // Re-query SCM to reject PID reuse or a concurrent service restart.
+        $confirmation = $this->process->run([
+            $this->scExecutable,
+            'queryex',
+            $instance->locator,
+        ], null, [], 5.0);
+        if (!$confirmation->isSuccessful()
+            || preg_match('/STATE\\s*:\\s*(\\d+)/i', $confirmation->stdout, $confirmedState) !== 1
+            || preg_match('/PID\\s*:\\s*(\\d+)/i', $confirmation->stdout, $confirmedPid) !== 1
+            || (int) $confirmedState[1] !== 4
+            || (int) $confirmedPid[1] !== $pid) {
+            return $this->unknown($instance, new DateTimeImmutable());
+        }
+
         return new RuntimeInstanceObservation(
             RuntimeServiceInstanceState::RUNNING,
             $instance->runtimeTargetId,
