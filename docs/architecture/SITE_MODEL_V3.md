@@ -26,7 +26,7 @@ A Service Instance is not owned by a single Site by assumption. Several Sites ma
 
 A Site document contains `schema_version`, Site identity/name/protection, `virtual_hosts`, `runtime_targets` and a mandatory `maintenance` declaration. It does not contain `mode`, `components`, component-level maintenance or component aggregation. Unknown fields are rejected.
 
-Each VirtualHost routes directly to a Runtime Target declared by the Site document. Runtime Target identifiers and VirtualHost identifiers are unique within that document.
+Each VirtualHost declares an absolute native `document_root` (Unix path, Windows drive path or UNC path) and routes directly to a Runtime Target declared by the Site document. The document root owns the static maintenance page at `.well-known/frankenphp-admin/maintenance.html`; it is never inferred from a Runtime Target reference. Runtime Target identifiers and VirtualHost identifiers are unique within that document.
 
 ## 4. Runtime ownership
 
@@ -72,6 +72,7 @@ Acceptance of a request is not proof of execution. A successful command is not p
 - Every VirtualHost references an existing Runtime Target.
 - Hostname/listener bindings are not duplicated.
 - Scheme, port, bind address and TLS declarations are structurally valid.
+- Every VirtualHost declares an absolute native document root without parent-directory traversal or Caddyfile control characters.
 - Runtime target type is supported and its FrankenPHP reference is explicit.
 - The maintenance declaration identifies the mandatory contract and fixed endpoint.
 - No optional adapter, clear-text credential or legacy aggregation field is accepted.
@@ -95,7 +96,7 @@ Schema work and tests are non-deploying. They must not edit live Site declaratio
 
 ## 9. Implementation sequence
 
-1. Align the V3 JSON Schema, fixture and domain validator with the mandatory maintenance contract.
+1. Align the V3 JSON Schema, fixture and domain validator with the mandatory maintenance contract and an explicit VirtualHost document root.
 2. Update the V2-to-V3 mapper to reject lossy maintenance migrations and test its failure semantics.
 3. Add V3 schema and domain validation tests.
 4. Refactor runtime-target associations to be Site-scoped.
