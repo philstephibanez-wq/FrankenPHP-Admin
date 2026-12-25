@@ -12,6 +12,7 @@ final readonly class AdministratorUser implements UserInterface
         private string $accountId,
         private string $email,
         private ?string $displayName,
+        private string $googleSubject,
     ) {
     }
 
@@ -26,6 +27,11 @@ final readonly class AdministratorUser implements UserInterface
         // Google authentication alone never grants administrative access.
         // The MFA authenticator must explicitly elevate the security token.
         return ['ROLE_ADMIN_PRE_MFA'];
+    }
+
+    public function getGoogleSubject(): string
+    {
+        return $this->googleSubject;
     }
 
     public function getEmail(): string

@@ -128,7 +128,7 @@ final readonly class AdministratorMfaService
         try {
             $this->connection->delete('fpa_admin_mfa_recovery_codes', ['account_id' => $accountId]);
             for ($index = 0; $index < self::RECOVERY_CODE_COUNT; ++$index) {
-                $code = strtoupper(bin2hex(random_bytes(8)));
+                $code = strtoupper(bin2hex(random_bytes(16)));
                 $codes[] = $code;
                 $this->connection->insert('fpa_admin_mfa_recovery_codes', [
                     'id' => bin2hex(random_bytes(16)),
@@ -152,7 +152,7 @@ final readonly class AdministratorMfaService
     public function consumeRecoveryCode(string $accountId, string $code): bool
     {
         $this->assertEnabledFactor($accountId);
-        if (preg_match('/^[A-F0-9]{16}$/D', $code) !== 1) {
+        if (preg_match('/^[A-F0-9]{32}$/D', $code) !== 1) {
             return false;
         }
 

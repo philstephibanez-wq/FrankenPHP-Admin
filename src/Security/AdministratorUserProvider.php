@@ -38,6 +38,7 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
             (string) $identity['id'],
             (string) $identity['email'],
             is_string($identity['display_name'] ?? null) ? $identity['display_name'] : null,
+            $identifier,
         );
     }
 
@@ -47,8 +48,12 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
             throw new UnsupportedUserException(sprintf('Classe utilisateur non supportée : %s.', $user::class));
         }
 
+        $identity = $this->accounts->findByProvider('google', $user->getGoogleSubject());
         $account = $this->accounts->getAccount($user->getUserIdentifier());
-        if ($account === null
+        if ($identity === null
+            || ($identity['id'] ?? null) !== $user->getUserIdentifier()
+            || !(bool) ($identity['provider_email_verified'] ?? false)
+            || $account === null
             || ($account['account_type'] ?? null) !== 'ADMINISTRATOR'
             || ($account['status'] ?? null) !== 'ACTIVE'
             || !(bool) ($account['email_verified'] ?? false)
@@ -60,6 +65,7 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
             (string) $account['id'],
             (string) $account['email'],
             is_string($account['display_name'] ?? null) ? $account['display_name'] : null,
+            $user->getGoogleSubject(),
         );
     }
 
