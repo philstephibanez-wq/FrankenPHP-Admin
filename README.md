@@ -199,3 +199,12 @@ Les choix validés pour le fournisseur Google OIDC, le provisionnement fermé de
 
 
 Le constat de sécurité et les prérequis à toute exposition réseau ou ouverture du CRUD Site V3 sont consignés dans le [contrat d'authentification et d'autorisation administrateur](docs/architecture/ADMIN_AUTHORIZATION_CONTRACT.md). À ce stade, le dashboard et les routes de transition ne disposent pas d'une authentification applicative vérifiée ; le jeton CSRF ne remplace pas un contrôle d'identité ou de permissions. Ne pas exposer l'application à un réseau non maîtrisé avant implémentation et validation du contrat.
+
+
+## Messagerie transactionnelle
+
+FrankenPHP Admin intègre Symfony Mailer, Symfony Messenger et des modèles Twig pour les messages transactionnels. Le contrat, la configuration SMTP, les commandes d'initialisation et les limites opérationnelles sont décrits dans [la documentation de messagerie](docs/architecture/TRANSACTIONAL_MAILING.md).
+
+La messagerie est désactivée tant qu'un transport et une adresse expéditeur valides ne sont pas configurés. En développement, `MAILER_DSN=null://null` permet de tester les parcours sans envoyer de message. En production, utiliser un transport SMTP TLS et protéger les secrets hors du dépôt.
+
+Initialiser les tables de suivi et de vérification avec `php bin/console app:mailing:setup`, puis démarrer un worker avec `php bin/console messenger:consume async`. La vérification d'adresse est fournie comme service réutilisable associé à un identifiant interne stable ; elle ne crée pas à elle seule un compte utilisateur ni une session d'administration.
