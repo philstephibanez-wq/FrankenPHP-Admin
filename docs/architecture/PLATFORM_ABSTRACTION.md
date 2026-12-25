@@ -1,6 +1,6 @@
 # Platform Abstraction — Linux and Windows
 
-**Status:** implementation baseline under review  
+**Status:** implementation baseline published on the feature branch  
 **Scope:** local FrankenPHP Admin installation only  
 **Related:** [Cross-platform installation](../INSTALLATION_MULTIPLATEFORME.md), [Runtime management](PHP_RUNTIME_MANAGEMENT.md)
 
@@ -40,17 +40,17 @@ Any future mutation capability must be a separate interface, separately authoriz
 - Executable resolution is explicit and testable.
 - Timeouts are bounded.
 - Exit code, stdout and stderr are returned separately.
-- Callers must handle process startup failures and timeouts explicitly.
+- Process timeouts are mapped to `ProcessResult::timedOut`; a timed-out process is never considered successful.
 - Secrets must not be placed in command arguments or diagnostic output.
 
 ## 5. Review findings from the local prototype
 
-The 26 Platform source and test files in the local audit archive pass PHP syntax validation.
+The 26 Platform source and test files from the local audit archive have been published on this branch. PHP syntax validation passed for all 26 files in the audit environment.
 
 The following points remain before treating this layer as production-ready:
 - Windows behavior has only unit-level simulated coverage; no real Windows execution has been performed.
 - systemd behavior has only unit-level simulated coverage; no real service inspection has been run as part of this audit.
-- `ProcessRunner` currently relies on Symfony Process timeout behavior; timeout exceptions need an explicit application-level mapping and tests.
+- `ProcessRunner` maps Symfony Process timeout exceptions to an explicit `timedOut` result. The timeout regression test is present; PHPUnit execution remains pending in the native project environment.
 - `PlatformDetector` identifies Windows SCM from the OS family; actual `sc.exe` availability is established later by executable resolution.
 - `ExecutableResolver` deliberately excludes `.bat` and `.cmd`; this limitation must be surfaced in installer diagnostics.
 - The process result contract and platform adapters are not yet wired to installer workflows.
