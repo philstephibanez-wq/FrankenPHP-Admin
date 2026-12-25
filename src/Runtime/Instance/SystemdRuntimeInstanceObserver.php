@@ -125,6 +125,24 @@ final readonly class SystemdRuntimeInstanceObserver implements RuntimeInstanceOb
 
         [$host, $port] = $endpoints[0];
 
+        // Re-read the unit after process/socket inspection to reject PID reuse or a concurrent restart.
+        $confirmation = $this->process->run([
+            $this->systemctlExecutable,
+            'show',
+            '--no-pager',
+            '--property=ActiveState',
+            '--property=MainPID',
+            $unit,
+        ], null, [], 5.0);
+        if (!$confirmation->isSuccessful()) {
+            return $this->unknown($instance, new DateTimeImmutable());
+        }
+        $confirmedProperties = $this->parseProperties($confirmation->stdout);
+        if (($confirmedProperties['ActiveState'] ?? null) !== 'active'
+            || ($confirmedProperties['MainPID'] ?? null) !== $pidValue) {
+            return $this->unknown($instance, new DateTimeImmutable());
+        }
+
         return new RuntimeInstanceObservation(
             RuntimeServiceInstanceState::RUNNING,
             $instance->runtimeTargetId,
