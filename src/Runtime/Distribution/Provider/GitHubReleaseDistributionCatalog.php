@@ -97,6 +97,11 @@ final readonly class GitHubReleaseDistributionCatalog implements DistributionCat
             }
 
             $reference = $tag . ':' . $name;
+            $digest = $asset['digest'] ?? null;
+            if (!is_string($digest) || preg_match('/^sha256:[a-f0-9]{64}$/', $digest) !== 1) {
+                $digest = null;
+            }
+
             $candidates[] = new DistributionCandidate(
                 id: 'github-release:' . $reference,
                 kind: DistributionKind::NATIVE_BINARY,
@@ -106,7 +111,7 @@ final readonly class GitHubReleaseDistributionCatalog implements DistributionCat
                 architecture: $platform->architecture,
                 sourceUri: $downloadUrl,
                 reference: $reference,
-                digest: null,
+                digest: $digest,
                 verification: DistributionVerificationState::UNVERIFIED,
                 canAcquire: true,
                 canInstall: false,
