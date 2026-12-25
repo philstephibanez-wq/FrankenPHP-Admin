@@ -141,7 +141,7 @@ final class SetupIdentityCommand extends Command
         }
 
         (new SymfonyStyle($input, $output))->success(
-            'Tables Identity Core et liaisons fournisseurs initialisées.',
+            'Tables Identity Core, MFA, audit et limitation de débit initialisées.',
         );
 
         return Command::SUCCESS;

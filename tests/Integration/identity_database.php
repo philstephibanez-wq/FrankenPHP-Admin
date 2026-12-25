@@ -38,6 +38,30 @@ assertIdentityDatabase(
 );
 
 $store = new IdentityAccountStore($connection);
+
+$provision = new ProvisionAdministratorCommand($store);
+$provisionInput = new ArrayInput([
+    '--email' => 'admin@example.test',
+    '--google-sub' => 'google-admin-sub-001',
+    '--display-name' => 'Test Administrator',
+]);
+assertIdentityDatabase(
+    $provision->run($provisionInput, new BufferedOutput()) === Command::SUCCESS,
+    'Administrator provisioning must complete.',
+);
+$provisioned = $store->findByProvider('google', 'google-admin-sub-001');
+assertIdentityDatabase(
+    ($provisioned['account_type'] ?? null) === IdentityAccountType::ADMINISTRATOR->value
+        && ($provisioned['status'] ?? null) === IdentityAccountStatus::ACTIVE->value
+        && (bool) ($provisioned['email_verified'] ?? false)
+        && (bool) ($provisioned['provider_email_verified'] ?? false),
+    'Administrator provisioning must create an active, verified, Google-linked account.',
+);
+assertIdentityDatabase(
+    $provision->run($provisionInput, new BufferedOutput()) === Command::SUCCESS,
+    'Administrator provisioning must be idempotent for the same verified subject.',
+);
+
 $firstAccount = $store->createAccount(
     IdentityAccountType::PERSONAL,
     IdentityAccountStatus::ACTIVE,
