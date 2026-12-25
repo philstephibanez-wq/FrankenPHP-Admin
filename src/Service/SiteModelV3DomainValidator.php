@@ -144,7 +144,7 @@ final class SiteModelV3DomainValidator
             $absolute = str_starts_with($normalized, '/')
                 || preg_match('/\\A[A-Za-z]:\\//', $normalized) === 1;
             if (!$absolute || preg_match('~(?:^|/)\\.\\.(?:/|$)~', $normalized) === 1
-                || strpbrk($normalized, "\";{}" . "\\r\\n") !== false) {
+                || strpbrk($normalized, "\";{}" . chr(13) . chr(10)) !== false) {
                 $errors[] = sprintf('virtual_hosts[%d].document_root: chemin absolu natif requis, sans traversal ni syntaxe Caddy.', $index);
             }
         }
