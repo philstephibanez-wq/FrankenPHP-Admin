@@ -12,6 +12,7 @@ use App\Platform\Process\ProcessResult;
 use App\Runtime\Distribution\AcquiredDistribution;
 use App\Runtime\Distribution\DistributionVerificationState;
 use App\Runtime\Distribution\FrankenPhpRuntimeInspector;
+use App\Runtime\Distribution\VerifiedDistributionExtraction;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -64,6 +65,54 @@ final class FrankenPhpRuntimeInspectorTest extends TestCase
         self::assertTrue($inspection->threadSafe);
         self::assertSame(['core', 'intl', 'pdo', 'pdo_sqlite'], $inspection->extensions);
         self::assertSame($this->digest, $inspection->artifactDigest);
+    }
+
+    public function testInspectsWindowsExecutableOnlyWhenBoundToAttestedExtraction(): void
+    {
+        $directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'frankenphp-inspector-windows-' . bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($directory, 0700, true));
+        $executablePath = $directory . DIRECTORY_SEPARATOR . 'frankenphp.exe';
+        file_put_contents($executablePath, 'extracted-windows-binary');
+        $executableDigest = 'sha256:' . hash_file('sha256', $executablePath);
+
+        try {
+            $phpInfo = json_encode([
+                'version' => '8.6.1',
+                'version_id' => 80601,
+                'zts' => true,
+                'sapi' => 'cli',
+                'extensions' => ['Core', 'PDO'],
+            ], JSON_THROW_ON_ERROR);
+            $inspector = $this->inspector([
+                new ProcessResult(0, 'FrankenPHP v1.14.2 PHP 8.6.1', ''),
+                new ProcessResult(0, $phpInfo, ''),
+            ]);
+            $extraction = new VerifiedDistributionExtraction(
+                sourceArtifactDigest: $this->digest,
+                directory: $directory,
+                executablePath: $executablePath,
+                executableDigest: $executableDigest,
+                fileDigests: ['frankenphp.exe' => $executableDigest],
+            );
+
+            $inspection = $inspector->inspect(
+                $this->distribution(OperatingSystem::WINDOWS),
+                $executablePath,
+                '1.14.2',
+                new PlatformInfo(OperatingSystem::WINDOWS, Architecture::X86_64, PHP_BINARY, DIRECTORY_SEPARATOR, null),
+                $extraction,
+            );
+
+            self::assertSame('8.6.1', $inspection->phpVersion);
+            self::assertSame($executablePath, $inspection->executablePath);
+        } finally {
+            if (is_file($executablePath)) {
+                unlink($executablePath);
+            }
+            if (is_dir($directory)) {
+                rmdir($directory);
+            }
+        }
     }
 
     public function testRejectsUnexpectedFrankenPhpVersion(): void
@@ -126,14 +175,14 @@ final class FrankenPhpRuntimeInspectorTest extends TestCase
         return new FrankenPhpRuntimeInspector($executor);
     }
 
-    private function distribution(): AcquiredDistribution
+    private function distribution(OperatingSystem $os = OperatingSystem::LINUX): AcquiredDistribution
     {
         return new AcquiredDistribution(
             'github-release:test',
             $this->artifactPath,
             $this->digest,
             (int) filesize($this->artifactPath),
-            OperatingSystem::LINUX,
+            $os,
             DistributionVerificationState::ATTESTATION_VERIFIED,
         );
     }
