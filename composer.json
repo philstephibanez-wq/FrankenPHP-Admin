@@ -23,7 +23,8 @@
         "symfony/twig-bundle": "8.2.*",
         "symfony/yaml": "8.2.*",
         "symfony/security-bundle": "8.2.*",
-        "web-token/jwt-library": "^4.1"
+        "web-token/jwt-library": "^4.1",
+        "symfony/mailer": "8.2.*"
     },
     "require-dev": {
         "symfony/stopwatch": "8.2.*",
