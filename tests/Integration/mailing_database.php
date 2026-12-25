@@ -92,6 +92,13 @@ $storedHash = (string) $connection->fetchOne(
 );
 assertMailingDatabase($storedHash === hash('sha256', $token), 'Only the token hash may be persisted.');
 assertMailingDatabase($verification->isPending($token), 'A newly issued verification token must be pending.');
+$rateLimited = false;
+try {
+    $verification->requestVerification('account-123', 'admin@example.test');
+} catch (RuntimeException) {
+    $rateLimited = true;
+}
+assertMailingDatabase($rateLimited, 'Verification requests must be rate-limited per account.');
 assertMailingDatabase($verification->verify($token), 'A valid token must be consumable.');
 assertMailingDatabase(!$verification->verify($token), 'A verification token must be single-use.');
 assertMailingDatabase(
