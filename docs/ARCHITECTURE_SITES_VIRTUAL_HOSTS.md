@@ -32,7 +32,7 @@ The Site Model V3 document contains:
 - explicit FrankenPHP runtime targets;
 - the mandatory maintenance presentation contract.
 
-Every VirtualHost routes directly to a Runtime Target declared by the same Site document. Unknown properties and unresolved references are rejected.
+Every VirtualHost declares its own absolute native `document_root` (Unix, Windows drive or UNC) and routes directly to a Runtime Target declared by the same Site document. The document root owns the static maintenance file and is never inferred from a runtime reference. Runtime target IDs are resolved to validated TCP upstreams by an infrastructure adapter; the configuration builder does not start or discover runtimes. Unknown properties and unresolved references are rejected.
 
 Linux and Windows installations use platform-specific paths and adapters. They must not share runtime paths, secrets or mutable state.
 
