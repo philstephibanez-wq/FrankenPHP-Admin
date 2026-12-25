@@ -215,7 +215,7 @@ Le service ne crée pas lui-même de session authentifiée. Le futur contrôleur
 
 ## Parcours HTTP personnel — Google OIDC
 
-Le premier parcours HTTP personnel est isolé des routes d'administration :
+Le premier parcours HTTP personnel Google est isolé des routes d'administration. Le contrôleur est une classe dédiée dont Twig et le gestionnaire CSRF sont injectés explicitement :
 
 - \`GET /identity/personal/google/start\` initialise une transaction serveur et redirige vers Google.
 - \`GET /identity/personal/google/callback\` consomme le state, valide l'identité OIDC, renouvelle l'identifiant de session avec destruction de l'ancien identifiant, puis stocke uniquement l'identifiant interne, le fournisseur et l'heure d'authentification dans la session personnelle.
