@@ -132,7 +132,7 @@ Consulter la documentation d'installation avant toute utilisation sur un serveur
 
 ## Contrat de maintenance par site
 
-Le contrat fonctionnel de référence est documenté dans [`docs/CONTRAT_GESTION_MAINTENANCE.md`](docs/CONTRAT_GESTION_MAINTENANCE.md). Il définit le pilotage centralisé des états de maintenance, tout en préservant le mécanisme et la page propres à chaque site, ainsi que les modes de composition MONO et MULTI.
+Le contrat fonctionnel de référence est documenté dans [`docs/CONTRAT_GESTION_MAINTENANCE.md`](docs/CONTRAT_GESTION_MAINTENANCE.md). Le modèle cible est site-centric : chaque Site porte son contrat HTTP et sa page statique de maintenance ; les classifications MONO/MULTI et les sous-applications ne font pas partie du modèle V3.
 
 ## Documentation
 
@@ -182,7 +182,7 @@ Ces fonctions restent en développement tant que les scripts, contrôles et test
 
 ## Contrats d'architecture
 
-- [Modèle Site V3 — contrat métier site-centric](docs/architecture/SITE_MODEL_V3.md)
+- [Modèle Site V3 — contrat métier site-centric](docs/architecture/SITE_MODEL_V3.md)\n- [Registre Site Model V3 et génération de candidat](docs/architecture/SITE_MODEL_V3_REGISTRY.md)
 - [Schéma JSON Site V3](schemas/site-v3.schema.json)
 - [Gestion des runtimes FrankenPHP](docs/architecture/PHP_RUNTIME_MANAGEMENT.md)
 - [Découverte des distributions FrankenPHP](docs/architecture/FRANKENPHP_DISTRIBUTION_DISCOVERY.md)
