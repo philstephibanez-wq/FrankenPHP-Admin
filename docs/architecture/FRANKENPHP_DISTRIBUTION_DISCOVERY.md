@@ -1,6 +1,6 @@
 # FrankenPHP Distribution Discovery — Contract V1
 
-**Status:** architecture contract; native GitHub release discovery partially implemented  
+**Status:** architecture contract; native release discovery and checksum-checked staging acquisition partially implemented  
 **Scope:** discovery and verification of managed FrankenPHP distributions  
 **Related:** [PHP Runtime Management](PHP_RUNTIME_MANAGEMENT.md), [Site Model V3](SITE_MODEL_V3.md)
 
@@ -116,16 +116,18 @@ During the current phase, no OS service operation is permitted. Installing or in
 
 ## 10. Current provider implementation boundary
 
-The first provider implementation, `GitHubReleaseDistributionCatalog`, queries the official latest-release endpoint and filters native release assets by detected OS and CPU architecture.
+The `GitHubReleaseDistributionCatalog` queries the official latest-release endpoint, filters native assets by detected OS and CPU architecture, and reads GitHub's `digest` field when it contains a valid SHA-256 value.
 
-It is discovery-only:
-- it does not download or install assets;
-- it does not verify GitHub artifact attestations or compute a digest;
-- it does not inspect the embedded PHP version;
-- it returns candidates as unverified and non-installable;
-- it currently examines the latest release only, not historical releases or Docker manifests.
+The `DistributionAcquisitionService` adds a separate staging operation:
+- acquisition is refused when the candidate has no official SHA-256 digest;
+- the initial URL must use the official `github.com` host;
+- redirects are limited and the final host must belong to the GitHub release asset hosts allowlisted by the service;
+- downloads are streamed to a unique temporary file, with a 512 MiB limit;
+- the locally computed SHA-256 must match the release API digest;
+- only then is the temporary file atomically promoted to a content-addressed staging artifact;
+- failed or mismatched downloads are removed.
 
-Therefore its results are informational candidates, not selectable PHP runtimes. The installer must not offer them as satisfying a requested PHP version until acquisition, attestation/digest verification and embedded-PHP inspection have been implemented.
+This checksum check establishes consistency with the digest returned by GitHub's release API; it is not an artifact attestation or independent publisher signature verification. The acquired artifact is still not an installed runtime. The provider currently examines the latest release only, not historical releases or Docker manifests, and no embedded PHP version inspection or runtime registration is implemented. Candidates therefore remain non-selectable until those steps exist.
 
 ## 11. Verified upstream snapshot — 2026-12-25
 
