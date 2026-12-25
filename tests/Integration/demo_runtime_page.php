@@ -23,7 +23,7 @@ function reserveDemoPort(): int
 
 function requestDemo(int $port): array
 {
-    $socket = stream_socket_client("tcp://127.0.0.1:{$port}", $errno, $error, 2);
+    $socket = @stream_socket_client("tcp://127.0.0.1:{$port}", $errno, $error, 2);
     if ($socket === false) {
         throw new RuntimeException("Demo HTTP connection failed: {$error} ({$errno})");
     }
