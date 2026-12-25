@@ -42,6 +42,13 @@ final readonly class GitHubAttestationVerifier
             throw new RuntimeException('GitHub CLI (gh) est requis pour vérifier les attestations.');
         }
 
+        $versionResult = $this->processExecutor->run([$gh, '--version'], timeout: 10.0);
+        if (!$versionResult->isSuccessful()
+            || preg_match('/\\bgh version ([0-9]+\\.[0-9]+\\.[0-9]+)/', $versionResult->stdout, $versionMatches) !== 1
+            || version_compare($versionMatches[1], '2.102.0', '<')) {
+            throw new RuntimeException('GitHub CLI >= 2.102.0 est requis pour une vérification sûre du workflow signataire.');
+        }
+
         $process = $this->processExecutor->run([
             $gh,
             'attestation',
