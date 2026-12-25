@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Superseded commits on the same branch do not need a second CI notification.
+concurrency:
+  group: php-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   php-validation:
     name: PHP syntax and standalone contracts
@@ -113,7 +118,9 @@ jobs:
           MAILER_FROM_NAME: "FrankenPHP Admin"
           MESSENGER_TRANSPORT_DSN: "sync://"
           PERSONAL_OIDC_BASE_URL: "https://identity.example.test"
-        run: php bin/console debug:router personal_oidc --env=test
+        run: |
+          php bin/console debug:router personal_oidc_start --env=test
+          php bin/console debug:router personal_oidc_callback --env=test
 
       - name: Verify multiplatform application path resolution
         run: php tests/Integration/application_path_resolution.php
