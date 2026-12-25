@@ -43,10 +43,16 @@ final readonly class FrankenPhpRuntimeInspector
         }
 
         if ($platform->operatingSystem->value === 'windows') {
+            $extractionDirectory = $extraction !== null ? realpath($extraction->directory) : false;
             if ($extraction === null
+                || $extractionDirectory === false
+                || !is_dir($extractionDirectory)
                 || !hash_equals($distribution->digest, $extraction->sourceArtifactDigest)
                 || realpath($extraction->executablePath) !== $executableRealPath
-                || !str_starts_with($executableRealPath, rtrim(realpath($extraction->directory) ?: '', DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                || basename($executableRealPath) !== 'frankenphp.exe'
+                || !str_starts_with($executableRealPath, rtrim($extractionDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+                || !isset($extraction->fileDigests['frankenphp.exe'])
+                || !hash_equals($extraction->fileDigests['frankenphp.exe'], $extraction->executableDigest)) {
                 throw new RuntimeException('Inspection Windows refusée : extraction attestée absente ou incohérente.');
             }
 
