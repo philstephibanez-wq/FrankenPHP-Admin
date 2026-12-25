@@ -76,6 +76,7 @@ The observer reads service state and PID through `sc.exe queryex`. It uses read-
 - A listener must be attributable to the same process ID.
 - Exactly one distinct, explicit, non-wildcard IP:port endpoint must be found. Multiple listeners, wildcard-only binds, inaccessible process metadata or missing OS tools yield `ready=false` and no endpoint.
 - No service start, stop, enable, disable, registration, configuration update, firewall change or Caddy reload is performed.
+- The service PID/state is read again after executable and socket inspection; a changed PID or non-running state invalidates the observation.
 - The platform observer is an inspection mechanism, not a service lifecycle manager.
 
 The standalone observer contract test exercises both platform adapters using mocked command results and a temporary executable. It does not replace execution on native Windows and Linux hosts.
