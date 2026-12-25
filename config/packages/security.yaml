@@ -35,4 +35,6 @@ security:
         - { path: '^/admin/login/oidc/start$', roles: PUBLIC_ACCESS }
         - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
         - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/admin/logout        - { path: '^/', roles: ROLE_ADMIN }
+, roles: ROLE_ADMIN_PRE_MFA }
         - { path: '^/', roles: ROLE_ADMIN }
