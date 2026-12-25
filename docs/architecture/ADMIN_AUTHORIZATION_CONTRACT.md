@@ -193,3 +193,18 @@ php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
 ```
 
 Le QR code, les tests HTTP, la révocation de sessions et les permissions fines ne sont pas encore livrés. Le dashboard et le CRUD Site V3 ne doivent pas être considérés comme prêts à l'exposition réseau.
+
+
+### Provisionnement initial du compte administrateur
+
+Aucun compte administrateur par défaut n'est créé. Après initialisation du schéma, un opérateur doit provisionner explicitement le compte et la liaison Google depuis la CLI :
+
+```bash
+php bin/console app:identity:setup
+php bin/console app:identity:provision-administrator \
+  --email="admin@example.com" \
+  --google-sub="GOOGLE_SUB_IMMUABLE" \
+  --display-name="Administrateur"
+```
+
+Le provisionnement est transactionnel, idempotent pour le même sujet Google et journalisé. Il ne fusionne jamais un compte sur la seule base de l'adresse e-mail. Une liaison existante vers un compte différent ou non autorisé provoque un refus.
