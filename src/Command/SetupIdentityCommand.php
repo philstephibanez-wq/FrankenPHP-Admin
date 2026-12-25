@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Command;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Schema\Table;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+#[AsCommand(
+    name: 'app:identity:setup',
+    description: 'Initialise les tables du cœur d’identité et des liaisons fournisseurs.',
+)]
+final class SetupIdentityCommand extends Command
+{
+    public function __construct(private readonly Connection $connection)
+    {
+        parent::__construct();
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $schema = $this->connection->createSchemaManager();
+
+        if (!$schema->tablesExist(['fpa_identity_accounts'])) {
+            $accounts = new Table('fpa_identity_accounts');
+            $accounts->addColumn('id', 'string', ['length' => 32]);
+            $accounts->addColumn('account_type', 'string', ['length' => 24]);
+            $accounts->addColumn('status', 'string', ['length' => 16]);
+            $accounts->addColumn('email', 'string', ['length' => 254, 'notnull' => false]);
+            $accounts->addColumn('email_verified', 'boolean', ['default' => false]);
+            $accounts->addColumn('display_name', 'string', ['length' => 200, 'notnull' => false]);
+            $accounts->addColumn('created_at', 'string', ['length' => 40]);
+            $accounts->addColumn('updated_at', 'string', ['length' => 40]);
+            $accounts->setPrimaryKey(['id']);
+            $accounts->addIndex(['account_type', 'status'], 'idx_fpa_identity_type_status');
+            $schema->createTable($accounts);
+        }
+
+        if (!$schema->tablesExist(['fpa_identity_provider_links'])) {
+            $links = new Table('fpa_identity_provider_links');
+            $links->addColumn('id', 'string', ['length' => 32]);
+            $links->addColumn('account_id', 'string', ['length' => 32]);
+            $links->addColumn('provider_identifier', 'string', ['length' => 64]);
+            $links->addColumn('provider_subject', 'string', ['length' => 255]);
+            $links->addColumn('provider_email', 'string', ['length' => 254, 'notnull' => false]);
+            $links->addColumn('provider_email_verified', 'boolean', ['default' => false]);
+            $links->addColumn('linked_at', 'string', ['length' => 40]);
+            $links->setPrimaryKey(['id']);
+            $links->addUniqueIndex(
+                ['provider_identifier', 'provider_subject'],
+                'uniq_fpa_identity_provider_subject',
+            );
+            $links->addIndex(['account_id'], 'idx_fpa_identity_provider_account');
+            $links->addForeignKeyConstraint(
+                'fpa_identity_accounts',
+                ['account_id'],
+                ['id'],
+                ['onDelete' => 'CASCADE'],
+                'fk_fpa_identity_provider_account',
+            );
+            $schema->createTable($links);
+        }
+
+        (new SymfonyStyle($input, $output))->success(
+            'Tables Identity Core et liaisons fournisseurs initialisées.',
+        );
+
+        return Command::SUCCESS;
+    }
+}
