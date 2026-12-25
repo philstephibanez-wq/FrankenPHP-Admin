@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Service\SiteModelV3DomainValidator;
+use App\Service\SiteModelV3RegistryService;
+use RuntimeException;
+
+require dirname(__DIR__, 2) . '/src/Service/SiteModelV3DomainValidator.php';
+require dirname(__DIR__, 2) . '/src/Service/SiteModelV3RegistryService.php';
+
+function assertSiteV3Registry(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+function expectSiteV3RegistryFailure(callable $operation, string $message): void
+{
+    try {
+        $operation();
+    } catch (RuntimeException) {
+        return;
+    }
+    throw new RuntimeException($message);
+}
+
+$directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'frankenphp-site-v3-registry-' . bin2hex(random_bytes(8));
+if (!mkdir($directory, 0700, true)) {
+    throw new RuntimeException('Unable to create Site V3 registry test directory.');
+}
+
+try {
+    $registry = new SiteModelV3RegistryService(
+        $directory . DIRECTORY_SEPARATOR . 'registry.json',
+        new SiteModelV3DomainValidator(),
+    );
+
+    $document = static fn (string $id, bool $protected = false): stdClass => json_decode(
+        sprintf(
+            <<<'JSON'
+{
+  "schema_version": 3,
+  "site": {"id": "%s", "name": "%s", "protected": %s},
+  "virtual_hosts": [{
+    "id": "web",
+    "hostnames": ["%s.test"],
+    "scheme": "http",
+    "bind": "127.0.0.1",
+    "port": 8080,
+    "target": {"type": "runtime", "id": "runtime"},
+    "tls": {"mode": "off"},
+    "document_root": "/srv/%s/public"
+  }],
+  "runtime_targets": [{"id": "runtime", "type": "frankenphp", "reference": "local:runtime"}],
+  "maintenance": {
+    "contract": "frankenphp-admin-maintenance-v1",
+    "endpoint": "/.well-known/frankenphp-admin/maintenance"
+  }
+}
+JSON,
+            $id,
+            $id,
+            $protected ? 'true' : 'false',
+            $id,
+            $id,
+        ),
+        false,
+        512,
+        JSON_THROW_ON_ERROR,
+    );
+
+    $registry->replaceDocuments([$document('alpha'), $document('beta')]);
+    assertSiteV3Registry(count($registry->listDocuments()) === 2, 'Site V3 registry round-trip failed.');
+
+    $registry->setMaintenanceState('alpha', true);
+    assertSiteV3Registry(
+        ($registry->listMaintenanceStates()['alpha'] ?? false) === true,
+        'Desired maintenance state was not persisted.',
+    );
+
+    $registry->replaceDocuments([$document('alpha'), $document('beta')]);
+    assertSiteV3Registry(
+        ($registry->listMaintenanceStates()['alpha'] ?? false) === true,
+        'Replacing documents must preserve state for unchanged Site IDs.',
+    );
+
+    expectSiteV3RegistryFailure(
+        static fn (): null => $registry->setMaintenanceState('unknown', true),
+        'Unknown Site IDs must not receive state.',
+    );
+
+    expectSiteV3RegistryFailure(
+        static fn (): null => $registry->setMaintenanceState('protected', true),
+        'Protected Sites must not enter maintenance.',
+    );
+
+    expectSiteV3RegistryFailure(
+        static fn (): null => $registry->replaceDocuments([$document('duplicate'), $document('duplicate')]),
+        'Duplicate Site IDs must be rejected.',
+    );
+
+    expectSiteV3RegistryFailure(
+        static fn (): null => $registry->replaceDocuments([json_decode('{"schema_version":2}', false, 512, JSON_THROW_ON_ERROR)]),
+        'Legacy documents must not enter the V3 registry.',
+    );
+
+    echo "PASS: Isolated Site Model V3 registry contract\n";
+} finally {
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST,
+    );
+    foreach ($iterator as $item) {
+        $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+    }
+    rmdir($directory);
+}
