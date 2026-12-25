@@ -78,6 +78,15 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         (new SiteModelV2ToV3Mapper())->map($input, true, ['main' => '/srv/demo/public']);
     }
 
+    public function testMapsExplicitDocumentRoot(): void
+    {
+        $input = $this->monoDocument();
+        $result = (new SiteModelV2ToV3Mapper())->map($input, true, ['main' => '/srv/demo/public']);
+
+        self::assertSame('/srv/demo/public', $result->virtual_hosts[0]->document_root);
+        self::assertFalse(property_exists($input->virtual_hosts[0], 'document_root'));
+    }
+
     public function testRequiresExplicitDocumentRootMapping(): void
     {
         $input = $this->monoDocument();
