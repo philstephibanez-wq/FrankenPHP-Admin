@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Twig\Environment;
 
@@ -20,19 +22,31 @@ final readonly class AdministratorLoginController
         $this->googleEnabled = $googleClientId !== '' && $googleClientSecret !== '';
     }
 
-    #[Route('/admin/login', name: 'admin_login', methods: ['GET'])]
+    #[Route('/login', name: 'admin_login', methods: ['GET'])]
     public function login(): Response
     {
         return $this->renderLogin();
     }
 
-    #[Route('/admin/login/failed', name: 'admin_login_failed', methods: ['GET'])]
+    #[Route('/login/failed', name: 'admin_login_failed', methods: ['GET'])]
     public function failed(): Response
     {
         return $this->renderLogin(
             'La connexion a échoué ou ce compte ne dispose pas des droits administrateur.',
             Response::HTTP_UNAUTHORIZED,
         );
+    }
+
+    #[Route('/admin/login', name: 'admin_login_legacy', methods: ['GET'])]
+    public function legacyLogin(UrlGeneratorInterface $urlGenerator): RedirectResponse
+    {
+        return new RedirectResponse($urlGenerator->generate('admin_login'), Response::HTTP_MOVED_PERMANENTLY);
+    }
+
+    #[Route('/admin/login/failed', name: 'admin_login_failed_legacy', methods: ['GET'])]
+    public function legacyFailed(UrlGeneratorInterface $urlGenerator): RedirectResponse
+    {
+        return new RedirectResponse($urlGenerator->generate('admin_login_failed'), Response::HTTP_TEMPORARY_REDIRECT);
     }
 
     private function renderLogin(?string $error = null, int $status = Response::HTTP_OK): Response
