@@ -7,8 +7,8 @@ namespace App\Security;
 use App\Service\IdentityAccountStore;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
+use Symfony\Component\Security\Core\User\AttributesBasedUserProviderInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 final readonly class AdministratorUserProvider implements AttributesBasedUserProviderInterface
 {
