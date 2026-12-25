@@ -28,7 +28,7 @@ jobs:
           coverage: none
 
       - name: Resolve and lock security dependencies
-        run: composer update symfony/security-bundle web-token/jwt-library --with-all-dependencies --no-interaction --prefer-dist
+        run: composer update symfony/security-bundle web-token/jwt-library --with-all-dependencies --no-interaction --prefer-dist --no-scripts
 
       - name: Commit the generated lock file
         run: |
