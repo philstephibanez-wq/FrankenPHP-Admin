@@ -92,7 +92,7 @@ final class SiteModelV3DomainValidatorTest extends TestCase
     public function testAcceptsWindowsDocumentRoot(): void
     {
         $document = $this->validDocument();
-        $document->virtual_hosts[0]->document_root = 'C:\\\\Sites\\\\Public';
+        $document->virtual_hosts[0]->document_root = 'C:\\Sites\\Public';
 
         self::assertSame([], $this->validator->validate($document));
     }
