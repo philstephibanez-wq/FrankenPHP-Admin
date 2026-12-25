@@ -37,12 +37,22 @@ final class EmailVerificationService
         $tokenHash = hash('sha256', $token);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $expiresAt = $now->modify('+' . self::TOKEN_TTL_SECONDS . ' seconds');
+        $lastRequestAt = $this->connection->fetchOne(
+            'SELECT created_at FROM admin_email_verifications WHERE subject_id = ? ORDER BY created_at DESC LIMIT 1',
+            [$subjectId],
+        );
+        if (is_string($lastRequestAt)) {
+            $lastRequest = new DateTimeImmutable($lastRequestAt, new DateTimeZone('UTC'));
+            if (($now->getTimestamp() - $lastRequest->getTimestamp()) < 60) {
+                throw new \\RuntimeException('Une demande vient déjà d’être envoyée. Réessayez dans une minute.');
+            }
+        }
 
         $this->connection->beginTransaction();
         try {
             $this->connection->executeStatement(
-                'DELETE FROM admin_email_verifications WHERE subject_id = ? AND verified_at IS NULL',
-                [$subjectId],
+                'UPDATE admin_email_verifications SET expires_at = ? WHERE subject_id = ? AND verified_at IS NULL AND expires_at > ?',
+                [$now->format(DATE_ATOM), $subjectId, $now->format(DATE_ATOM)],
             );
             $this->connection->insert('admin_email_verifications', [
                 'id' => bin2hex(random_bytes(16)),
