@@ -29,7 +29,7 @@ final readonly class OidcLoginTransactionStore
         $transactions = $this->readTransactions($session);
 
         foreach ($transactions as $hash => $transaction) {
-            if (!is_array($transaction) || ($transaction['expires_at'] ?? 0) < $now) {
+            if (!is_array($transaction) || ($transaction['expires_at'] ?? 0) <= $now) {
                 unset($transactions[$hash]);
             }
         }
@@ -44,6 +44,8 @@ final readonly class OidcLoginTransactionStore
         $codeChallenge = $this->base64UrlEncode(hash('sha256', $codeVerifier, true));
         $stateHash = hash('sha256', $state);
 
+        $authorizationUrl = $provider->authorizationUrl($state, $redirectUri, $codeChallenge, $nonce);
+
         $transactions[$stateHash] = [
             'provider' => $provider->identifier(),
             'nonce' => $nonce,
@@ -54,7 +56,7 @@ final readonly class OidcLoginTransactionStore
 
         $session->set(self::SESSION_KEY, $transactions);
 
-        return $provider->authorizationUrl($state, $redirectUri, $codeChallenge, $nonce);
+        return $authorizationUrl;
     }
 
     public function consume(string $providerIdentifier, string $state): OidcLoginTransaction
@@ -76,7 +78,7 @@ final readonly class OidcLoginTransactionStore
             throw new RuntimeException('Transaction OIDC inconnue ou déjà consommée.');
         }
 
-        if (($transaction['expires_at'] ?? 0) < time()) {
+        if (($transaction['expires_at'] ?? 0) <= time()) {
             throw new RuntimeException('Transaction OIDC expirée.');
         }
 
