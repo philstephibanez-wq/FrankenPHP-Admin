@@ -25,7 +25,7 @@ GET /.well-known/frankenphp-admin/maintenance
 Règles du endpoint :
 
 - réponse HTTP `200 OK` lorsque le endpoint est appelé directement ;
-- fichier statique obligatoire : `<site-root>/.well-known/frankenphp-admin/maintenance.html` ; Caddy le sert directement sous le chemin public sans passer par PHP ;
+- fichier statique obligatoire : `<virtual-host.document_root>/.well-known/frankenphp-admin/maintenance.html` ; Caddy le sert directement sous le chemin public sans passer par PHP ;
 - contenu HTML autonome, propre au site, avec ses ressources intégrées ou accessibles pendant la maintenance ;
 - en-tête `Content-Type: text/html; charset=utf-8` ;
 - en-tête `Cache-Control: no-store` ;
