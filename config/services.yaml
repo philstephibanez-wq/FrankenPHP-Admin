@@ -2,6 +2,7 @@
 
 parameters:
     turnstile_empty: ''
+    identity_provider_empty: ''
     turnstile_disabled: false
 
 services:
@@ -31,3 +32,15 @@ services:
         arguments:
             $fromAddress: '%env(MAILER_FROM_ADDRESS)%'
             $fromName: '%env(MAILER_FROM_NAME)%'
+
+
+    App\Identity\Provider\GoogleOidcProvider:
+        arguments:
+            $clientId: '%env(default:identity_provider_empty:GOOGLE_OIDC_CLIENT_ID)%'
+            $clientSecret: '%env(default:identity_provider_empty:GOOGLE_OIDC_CLIENT_SECRET)%'
+        tags:
+            - { name: 'app.external_identity_provider' }
+
+    App\Service\ExternalIdentityProviderRegistry:
+        arguments:
+            $providers: !tagged_iterator app.external_identity_provider
