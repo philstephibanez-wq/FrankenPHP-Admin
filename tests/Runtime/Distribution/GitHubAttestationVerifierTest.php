@@ -15,13 +15,14 @@ use RuntimeException;
 
 final class GitHubAttestationVerifierTest extends TestCase
 {
-    private string $artifactPath;
+    private string $artifactPath = '';
     private string $digest;
 
     protected function setUp(): void
     {
-        $this->artifactPath = tempnam(sys_get_temp_dir(), 'frankenphp-attestation-');
-        self::assertNotFalse($this->artifactPath);
+        $artifactPath = tempnam(sys_get_temp_dir(), 'frankenphp-attestation-');
+        self::assertIsString($artifactPath);
+        $this->artifactPath = $artifactPath;
         file_put_contents($this->artifactPath, 'verified-artifact');
         $this->digest = 'sha256:' . hash_file('sha256', $this->artifactPath);
     }
@@ -107,7 +108,7 @@ final class GitHubAttestationVerifierTest extends TestCase
             'github-release:test',
             $this->artifactPath,
             $this->digest,
-            filesize($this->artifactPath),
+            (int) filesize($this->artifactPath),
             DistributionVerificationState::CHECKSUM_VERIFIED,
         );
     }
