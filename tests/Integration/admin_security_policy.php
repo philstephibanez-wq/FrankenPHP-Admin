@@ -6,26 +6,70 @@ use Symfony\Component\Yaml\Yaml;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
-$config = Yaml::parseFile(dirname(__DIR__, 2) . '/config/packages/security.yaml');
-$firewalls = $config['security']['firewalls'] ?? [];
-$accessControl = $config['security']['access_control'] ?? [];
+$configRoot = dirname(__DIR__, 2);
+$config = Yaml::parseFile($configRoot . '/config/packages/security.yaml');
+$security = $config['security'] ?? [];
+$firewalls = $security['firewalls'] ?? [];
+$accessControl = $security['access_control'] ?? [];
+$oidc = $firewalls['main']['oidc_login'] ?? [];
 
 if (!isset($firewalls['main']) || ($firewalls['main']['lazy'] ?? false) !== true) {
     throw new RuntimeException('Le firewall principal doit être activé en mode lazy.');
 }
 
-$expected = [
+if (($firewalls['main']['provider'] ?? null) !== 'administrator_provider') {
+    throw new RuntimeException('Le firewall doit utiliser le provider administrateur DBAL.');
+}
+
+if (($security['providers']['administrator_provider']['id'] ?? null) !== 'App\\Security\\AdministratorUserProvider') {
+    throw new RuntimeException('Le provider administrateur propriétaire est absent.');
+}
+
+$expectedPublic = [
     ['path' => '^/identity/personal/google/(start|callback)$', 'roles' => 'PUBLIC_ACCESS'],
     ['path' => '^/identity/personal/logout$', 'roles' => 'PUBLIC_ACCESS'],
+    ['path' => '^/admin/login(?:/failed)?$', 'roles' => 'PUBLIC_ACCESS'],
+    ['path' => '^/admin/login/oidc/start$', 'roles' => 'PUBLIC_ACCESS'],
+    ['path' => '^/oidc/callback$', 'roles' => 'PUBLIC_ACCESS'],
+    ['path' => '^/admin/mfa/', 'roles' => 'ROLE_ADMIN_PRE_MFA'],
     ['path' => '^/', 'roles' => 'ROLE_ADMIN'],
 ];
 
-if ($accessControl !== $expected) {
-    throw new RuntimeException('La politique doit limiter les routes publiques au parcours OIDC personnel et protéger toutes les autres routes par ROLE_ADMIN.');
+if ($accessControl !== $expectedPublic) {
+    throw new RuntimeException('La politique doit limiter les routes publiques, autoriser uniquement le périmètre pré-MFA et protéger le reste par ROLE_ADMIN.');
 }
 
-if (($accessControl[array_key_last($accessControl)]['roles'] ?? null) !== 'ROLE_ADMIN') {
-    throw new RuntimeException('La règle de refus par défaut ROLE_ADMIN est absente.');
+if (($security['role_hierarchy']['ROLE_ADMIN'] ?? null) !== ['ROLE_ADMIN_PRE_MFA']) {
+    throw new RuntimeException('ROLE_ADMIN doit hériter uniquement du périmètre pré-MFA.');
 }
 
-fwrite(STDOUT, "Politique de sécurité administrateur : refus par défaut vérifié.\n");
+$expectedOidc = [
+    'provider_uri' => 'https://accounts.google.com',
+    'scope' => ['openid', 'email'],
+    'user_identifier_claim' => 'sub',
+    'check_path' => '/oidc/callback',
+    'start_path' => '/admin/login/oidc/start',
+    'failure_path' => '/admin/login/failed',
+    'default_target_path' => '/admin/mfa/challenge',
+    'always_use_default_target_path' => true,
+];
+foreach ($expectedOidc as $key => $expectedValue) {
+    if (($oidc[$key] ?? null) !== $expectedValue) {
+        throw new RuntimeException(sprintf('Configuration Google OIDC incorrecte : %s.', $key));
+    }
+}
+
+if (($oidc['client_authentication']['client_secret_basic'] ?? null)
+    !== '%env(default:identity_provider_empty:GOOGLE_OIDC_CLIENT_SECRET)%'
+) {
+    throw new RuntimeException('L’authentification du token endpoint Google doit utiliser client_secret_basic.');
+}
+
+$routes = Yaml::parseFile($configRoot . '/config/routes.yaml');
+if (($routes['_security']['resource'] ?? null) !== 'security.route_loader'
+    || ($routes['_security']['type'] ?? null) !== 'service'
+) {
+    throw new RuntimeException('Les routes natives de démarrage et callback OIDC ne sont pas importées.');
+}
+
+fwrite(STDOUT, "Politique administrateur, Google OIDC et séparation pré-MFA vérifiés.\n");
