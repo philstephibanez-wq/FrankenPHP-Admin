@@ -217,3 +217,8 @@ FrankenPHP Admin intègre Symfony Mailer, Symfony Messenger et des modèles Twig
 La messagerie reste sans envoi effectif tant qu'un transport et une adresse expéditeur valides ne sont pas configurés. En développement, `MAILER_DSN=null://null` permet de tester les parcours sans envoyer de message. En production, utiliser un transport SMTP TLS et protéger les secrets hors du dépôt.
 
 Initialiser les tables avec `php bin/console app:mailing:setup`, puis démarrer un worker avec `php bin/console messenger:consume async`. La vérification d'adresse est fournie comme service réutilisable associé à un identifiant interne stable ; elle ne crée pas à elle seule un compte utilisateur ni une session d'administration.
+
+
+## Protection anti-robot
+
+Le socle Cloudflare Turnstile et son fragment Twig réutilisable sont documentés dans [CLOUDFLARE_TURNSTILE.md](docs/architecture/CLOUDFLARE_TURNSTILE.md). La validation serveur est fail-closed. Le widget n'est activé qu'après configuration des variables `TURNSTILE_*`. Les formulaires publics d'inscription et de renvoi d'e-mail restent à raccorder lorsqu'ils seront implémentés.
