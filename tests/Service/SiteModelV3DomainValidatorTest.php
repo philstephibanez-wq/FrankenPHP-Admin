@@ -78,6 +78,25 @@ final class SiteModelV3DomainValidatorTest extends TestCase
         );
     }
 
+    public function testRejectsRelativeDocumentRoot(): void
+    {
+        $document = $this->validDocument();
+        $document->virtual_hosts[0]->document_root = 'sites/public';
+
+        self::assertStringContainsString(
+            'document_root: chemin absolu natif requis',
+            implode(' ', $this->validator->validate($document))
+        );
+    }
+
+    public function testAcceptsWindowsDocumentRoot(): void
+    {
+        $document = $this->validDocument();
+        $document->virtual_hosts[0]->document_root = 'C:\\\\Sites\\\\Public';
+
+        self::assertSame([], $this->validator->validate($document));
+    }
+
     public function testRejectsNonSiteMaintenanceScope(): void
     {
         $document = $this->validDocument();
@@ -124,6 +143,7 @@ final class SiteModelV3DomainValidatorTest extends TestCase
             "bind": "127.0.0.1",
             "port": 443,
             "target": {"type": "runtime", "id": "frankenphp-85"},
+            "document_root": "/srv/sites/public-site/public",
             "tls": {"mode": "internal"}
           }],
           "runtime_targets": [{
