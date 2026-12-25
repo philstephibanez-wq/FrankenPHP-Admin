@@ -19,10 +19,18 @@ final readonly class RuntimeInstanceObserverFactory
 
     public function create(): RuntimeInstanceObserverInterface
     {
-        return match ($this->platformDetector->detect()->operatingSystem) {
-            OperatingSystem::LINUX => $this->systemdObserver,
-            OperatingSystem::WINDOWS => $this->windowsObserver,
-            default => $this->unavailableObserver,
-        };
+        $platform = $this->platformDetector->detect();
+
+        if ($platform->operatingSystem === OperatingSystem::LINUX
+            && $platform->serviceManager === 'systemd') {
+            return $this->systemdObserver;
+        }
+
+        if ($platform->operatingSystem === OperatingSystem::WINDOWS
+            && $platform->serviceManager === 'windows_scm') {
+            return $this->windowsObserver;
+        }
+
+        return $this->unavailableObserver;
     }
 }
