@@ -1,0 +1,114 @@
+# FrankenPHP Distribution Discovery — Contract V1
+
+**Status:** architecture contract; provider implementation pending  
+**Scope:** discovery and verification of managed FrankenPHP distributions  
+**Related:** [PHP Runtime Management](PHP_RUNTIME_MANAGEMENT.md), [Site Model V3](SITE_MODEL_V3.md)
+
+## 1. Purpose
+
+The runtime inventory must be based on verifiable FrankenPHP distributions, not on arbitrary PHP executables or a hard-coded PHP version list.
+
+Discovery is platform-specific. A candidate is selectable only when its distribution form is supported on the current operating system and CPU architecture and the provider can supply sufficient evidence to identify the embedded PHP runtime.
+
+## 2. Distribution forms
+
+V1 distinguishes three forms:
+
+| Form | Description | Identity |
+|---|---|---|
+| `native_binary` | Standalone FrankenPHP executable/archive supplied by the official release channel | Release, OS, architecture, asset and verified artifact identity |
+| `container_image` | Official FrankenPHP image | Registry, repository, tag, platform manifest and immutable digest |
+| `custom_build` | Build produced from a declared FrankenPHP source revision and build profile | Source revision, build recipe, toolchain and resulting artifact digest |
+
+System PHP packages are not managed runtime distributions. Composer's PHP interpreter is a separate tooling prerequisite.
+
+Third-party package repositories are not added automatically. A future package provider requires a separately reviewed trust and installation contract.
+
+## 3. Provider contract
+
+A provider must return structured candidates and explicit capabilities. It must not infer a PHP version from a FrankenPHP tag.
+
+Each candidate records:
+- stable candidate identifier;
+- distribution form;
+- FrankenPHP version or source revision;
+- PHP version, or `unknown` until the artifact is inspected;
+- supported OS and architecture;
+- source URL and publisher;
+- asset name or image reference;
+- digest/checksum and signature/attestation state when available;
+- whether installation, verification and rollback are supported;
+- retrieval timestamp and metadata source.
+
+A candidate with unknown PHP version cannot satisfy a user's requested PHP version. It may be downloaded into a quarantine/staging area and inspected, but must not be registered or assigned to a Site before verification.
+
+## 4. Native release binaries
+
+The official FrankenPHP release channel provides standalone binaries for supported platforms. The latest release binaries may be rebuilt daily to incorporate PHP security fixes. Consequently, checksums for the latest-release asset names can change; a mutable latest-release URL is not a reproducible installation reference.
+
+The provider must:
+1. resolve a concrete release and exact asset;
+2. download to a staging path, never directly over an installed runtime;
+3. verify the publisher's GitHub artifact attestation when available;
+4. compute and record the actual digest;
+5. run the candidate's version command in an isolated inspection step;
+6. verify the embedded PHP version and platform;
+7. atomically promote and register only after all checks pass.
+
+For reproducible deployments, retain a verified artifact in the local artifact store or use an immutable image digest. Never treat a mutable release URL or image tag as an immutable artifact identity.
+
+## 5. Container images
+
+Official image tags encode FrankenPHP version, PHP version and OS variant. Tags are discovery labels, not immutable identities. The provider must resolve the requested tag to a platform-specific manifest digest and record both.
+
+A container candidate is installable only when a compatible container engine is detected and its local daemon is usable. Discovery must not install Docker, enable a service, start a daemon or change user group membership.
+
+The installer must distinguish an image from a native executable. It must not register an image as a local executable path.
+
+## 6. Version selection
+
+The initial installer asks for one or more PHP versions. PHP 8.5 may be preselected only when at least one verified candidate matching the current platform and supported distribution form is available.
+
+The candidate list is generated from provider metadata at installation time. No PHP version is hard-coded as universally available.
+
+After acquisition, the installer must verify the embedded PHP version from the actual artifact. A mismatch aborts registration and leaves the existing runtime inventory unchanged.
+
+Different PHP versions require distinct compatible FrankenPHP distributions/builds unless a provider proves a supported alternative. One standard FrankenPHP binary must not be modelled as switching its embedded PHP version per Site.
+
+## 7. Runtime registry
+
+The registry stores verified installed runtime instances, not merely catalog candidates. Each entry includes:
+- runtime instance ID;
+- distribution form and provider;
+- local executable path or immutable image digest;
+- FrankenPHP version;
+- verified embedded PHP version;
+- OS and architecture;
+- build profile and thread-safety mode when observable;
+- extension inventory with its inspection source;
+- artifact digest and verification evidence;
+- installation timestamp and registry schema version.
+
+The registry is local to one FrankenPHP Admin installation. Windows and Debian/WSL installations must not share registry files or paths.
+
+Registry writes are atomic and versioned. Existing entries are not overwritten on an identity collision. Failed verification must not create a selectable runtime.
+
+## 8. Read-only and installation boundaries
+
+Catalog discovery and runtime inspection do not install packages, alter services, edit Caddy configuration or modify existing runtime files.
+
+Acquisition and installation are separate explicit operations. They use staging, integrity verification, backups where replacement is unavoidable, journaling and post-install verification.
+
+During the current phase, no OS service operation is permitted. Installing or inspecting a FrankenPHP distribution must not install, edit, enable, disable, start, stop, restart or reload systemd or Windows SCM services.
+
+## 9. Acceptance criteria
+
+- Catalog results are platform/architecture specific and source-attributed.
+- Unknown embedded PHP versions are not selectable.
+- PHP 8.5 is a default only when a compatible candidate is discovered.
+- Native binaries, container images and custom builds remain distinct types.
+- Mutable release assets and image tags are not treated as immutable digests.
+- Attestation/checksum evidence is retained when available.
+- Installed runtime registration occurs only after embedded PHP version verification.
+- Registry storage is local, atomic and independent per installation.
+- No service mutation occurs in discovery, acquisition or verification.
