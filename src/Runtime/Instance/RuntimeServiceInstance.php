@@ -11,6 +11,7 @@ final readonly class RuntimeServiceInstance
     public function __construct(
         public string $id,
         public string $runtimeTargetId,
+        public string $runtimeTargetReference,
         public string $runtimeId,
         public string $adapter,
         public string $locator,
@@ -19,6 +20,7 @@ final readonly class RuntimeServiceInstance
         foreach ([
             'id' => $id,
             'runtimeTargetId' => $runtimeTargetId,
+            'runtimeTargetReference' => $runtimeTargetReference,
             'runtimeId' => $runtimeId,
             'adapter' => $adapter,
             'locator' => $locator,
@@ -40,12 +42,13 @@ final readonly class RuntimeServiceInstance
         }
     }
 
-    /** @return array{id: string, runtime_target_id: string, runtime_id: string, adapter: string, locator: string, registered_at: string} */
+    /** @return array{id: string, runtime_target_id: string, runtime_target_reference: string, runtime_id: string, adapter: string, locator: string, registered_at: string} */
     public function toArray(): array
     {
         return [
             'id' => $this->id,
             'runtime_target_id' => $this->runtimeTargetId,
+            'runtime_target_reference' => $this->runtimeTargetReference,
             'runtime_id' => $this->runtimeId,
             'adapter' => $this->adapter,
             'locator' => $this->locator,
@@ -56,7 +59,7 @@ final readonly class RuntimeServiceInstance
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        foreach (['id', 'runtime_target_id', 'runtime_id', 'adapter', 'locator', 'registered_at'] as $key) {
+        foreach (['id', 'runtime_target_id', 'runtime_target_reference', 'runtime_id', 'adapter', 'locator', 'registered_at'] as $key) {
             if (!is_string($data[$key] ?? null)) {
                 throw new InvalidArgumentException(sprintf('Invalid Service Instance field: %s.', $key));
             }
@@ -65,6 +68,7 @@ final readonly class RuntimeServiceInstance
         return new self(
             $data['id'],
             $data['runtime_target_id'],
+            $data['runtime_target_reference'],
             $data['runtime_id'],
             $data['adapter'],
             $data['locator'],
