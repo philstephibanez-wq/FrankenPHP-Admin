@@ -161,7 +161,7 @@ final class SiteConfigurationBuilder
             throw new RuntimeException('tls_internal nécessite le schéma HTTPS.');
         }
         if (!is_string($site['root']) || !str_starts_with($site['root'], '/')
-            || strpbrk($site['root'], "\";{}\\r\\n") !== false
+            || strpbrk($site['root'], "\";{}" . chr(13) . chr(10)) !== false
             || preg_match('~(?:^|/)\\.\\.(?:/|$)~', $site['root'])) {
             throw new RuntimeException('Chemin racine invalide.');
         }
