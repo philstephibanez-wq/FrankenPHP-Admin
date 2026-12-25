@@ -40,9 +40,6 @@ jobs:
       - name: Verify isolated Site Model V3 registry
         run: php tests/Integration/site_model_v3_registry.php
 
-      - name: Verify isolated Site Model V3 registry
-        run: php tests/Integration/site_model_v3_registry.php
-
       - name: Verify read-only runtime instance observers
         run: php tests/Integration/runtime_instance_observers.php
 
@@ -58,6 +55,9 @@ jobs:
         with:
           php-version: "8.4"
           coverage: none
+
+      - name: Verify isolated Site Model V3 registry
+        run: php tests/Integration/site_model_v3_registry.php
 
       - name: Verify read-only runtime instance observers
         run: php tests/Integration/runtime_instance_observers.php
