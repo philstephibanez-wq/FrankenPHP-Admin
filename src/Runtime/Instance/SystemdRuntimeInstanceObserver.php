@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Runtime\Instance;
 
+use App\Platform\Process\ExecutableResolver;
 use App\Platform\Process\ProcessExecutorInterface;
 use App\Runtime\Registry\RuntimeRegistryService;
 use DateTimeImmutable;
@@ -14,9 +15,10 @@ final readonly class SystemdRuntimeInstanceObserver implements RuntimeInstanceOb
     public function __construct(
         private RuntimeRegistryService $runtimeRegistry,
         private ProcessExecutorInterface $process,
+        private ExecutableResolver $executables,
         private string $procRoot = '/proc',
-        private string $systemctlExecutable = '/usr/bin/systemctl',
-        private string $ssExecutable = '/usr/bin/ss',
+        private ?string $systemctlExecutable = null,
+        private ?string $ssExecutable = null,
     ) {
     }
 
@@ -36,8 +38,13 @@ final readonly class SystemdRuntimeInstanceObserver implements RuntimeInstanceOb
         $unit = str_ends_with($instance->locator, '.service')
             ? $instance->locator
             : $instance->locator . '.service';
+        $systemctl = $this->systemctlExecutable ?? $this->executables->resolve('systemctl');
+        if ($systemctl === null) {
+            return $this->unknown($instance, $now);
+        }
+
         $result = $this->process->run([
-            $this->systemctlExecutable,
+            $systemctl,
             'show',
             '--no-pager',
             '--property=LoadState',
@@ -100,8 +107,12 @@ final readonly class SystemdRuntimeInstanceObserver implements RuntimeInstanceOb
             );
         }
 
+        $ss = $this->ssExecutable ?? $this->executables->resolve('ss');
+        if ($ss === null) {
+            return $this->unknown($instance, $now);
+        }
         $listeners = $this->process->run([
-            $this->ssExecutable,
+            $ss,
             '-H',
             '-ltnp',
         ], null, [], 5.0);
@@ -127,7 +138,7 @@ final readonly class SystemdRuntimeInstanceObserver implements RuntimeInstanceOb
 
         // Re-read the unit after process/socket inspection to reject PID reuse or a concurrent restart.
         $confirmation = $this->process->run([
-            $this->systemctlExecutable,
+            $systemctl,
             'show',
             '--no-pager',
             '--property=ActiveState',
