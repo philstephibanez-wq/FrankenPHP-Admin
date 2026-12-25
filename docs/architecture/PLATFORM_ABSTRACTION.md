@@ -54,15 +54,16 @@ Any future mutation capability must be a separate interface, separately authoriz
 
 This wiring does not make every legacy operation cross-platform. In particular, the demo-specific `SiteDeploymentService` still invokes Linux `sudo` and `/usr/local/lib/frankenphp-admin/apply-demo`. That deployment adapter remains Linux-specific and must be separated before claiming Windows deployment support.
 
-The standalone `application_path_resolution.php` contract runs in the dependency-installed CI job and covers relative POSIX paths, relative Windows separators, absolute Unix paths, Windows drive paths, UNC paths and rejected traversal/ambiguous inputs.
+The standalone `application_path_resolution.php` contract runs in both Linux and Windows CI jobs. On Windows, its project root uses a native drive path. It covers relative POSIX paths, relative Windows separators, absolute Unix paths, Windows drive paths, UNC paths and rejected traversal/ambiguous inputs.
 
 ## 6. Review findings from the local prototype
 
 The 26 Platform source and test files from the local audit archive have been published on this branch. PHP syntax validation passed for all 26 files in the audit environment.
 
 The following points remain before treating this layer as production-ready:
-- Windows behavior has only unit-level simulated coverage; no real Windows execution has been performed.
+- The application path contract and read-only runtime observer contract execute on `windows-latest`. `WindowsServiceManager` still uses simulated `sc.exe` responses in its unit tests; no real Windows service has been inspected or modified.
 - systemd behavior has only unit-level simulated coverage; no real service inspection has been run as part of this audit.
+- Native Windows FrankenPHP distribution extraction and runtime installation have not yet been executed on a Windows runner.
 - `ProcessRunner` maps Symfony Process timeout exceptions to an explicit `timedOut` result. The PHPUnit 12.5.50 suite now runs in CI: 119 tests and 283 assertions passed on PHP 8.4.29.
 - `PlatformDetector` identifies Windows SCM from the OS family; actual `sc.exe` availability is established later by executable resolution.
 - `ExecutableResolver` deliberately excludes `.bat` and `.cmd`; this limitation must be surfaced in installer diagnostics.
