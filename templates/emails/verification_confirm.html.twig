@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+{% block title %}Vérification d'adresse — FrankenPHP Admin{% endblock %}
+{% block body %}
+    <div class="topbar">
+        <div>
+            <h1>Vérification de l'adresse e-mail</h1>
+            <div class="subtitle">Confirmez cette demande pour valider l'adresse.</div>
+        </div>
+    </div>
+    <section class="panel">
+        <p>La consultation de ce lien ne valide pas automatiquement l'adresse. Confirmez l'action ci-dessous.</p>
+        <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('email_verify_' ~ token) }}">
+            <button type="submit">Confirmer mon adresse</button>
+        </form>
+    </section>
+{% endblock %}
