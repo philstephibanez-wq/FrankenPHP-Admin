@@ -1,0 +1,40 @@
+{
+  "schema_version": 3,
+  "site": {
+    "id": "public-site",
+    "name": "Public site",
+    "protected": true
+  },
+  "virtual_hosts": [
+    {
+      "id": "web",
+      "hostnames": ["example.test"],
+      "scheme": "https",
+      "bind": "127.0.0.1",
+      "port": 443,
+      "target": {
+        "type": "runtime",
+        "id": "frankenphp-85"
+      },
+      "tls": {
+        "mode": "internal"
+      }
+    }
+  ],
+  "runtime_targets": [
+    {
+      "id": "frankenphp-85",
+      "type": "frankenphp",
+      "reference": "local:frankenphp-php85",
+      "php": {
+        "version": "8.5.1",
+        "build_profile": "static",
+        "thread_safety": "zts"
+      }
+    }
+  ],
+  "maintenance": {
+    "scope": "site",
+    "adapter": "none"
+  }
+}
