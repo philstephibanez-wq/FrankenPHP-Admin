@@ -185,6 +185,9 @@ Ces fonctions restent en développement tant que les scripts, contrôles et test
 - [Modèle Site V3 — contrat métier site-centric](docs/architecture/SITE_MODEL_V3.md)
 - [Schéma JSON Site V3](schemas/site-v3.schema.json)
 - [Gestion des runtimes FrankenPHP](docs/architecture/PHP_RUNTIME_MANAGEMENT.md)
+- [Découverte des distributions FrankenPHP](docs/architecture/FRANKENPHP_DISTRIBUTION_DISCOVERY.md)
+- [Schéma du catalogue de distributions V1](schemas/frankenphp-distribution-catalog-v1.schema.json)
+- [Abstraction multiplateforme](docs/architecture/PLATFORM_ABSTRACTION.md)
 
 Le modèle V3 est le contrat cible. Le modèle V2 est conservé uniquement comme format historique pendant la migration.
 
