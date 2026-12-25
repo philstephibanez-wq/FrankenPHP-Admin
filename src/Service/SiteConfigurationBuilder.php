@@ -300,7 +300,10 @@ final class SiteConfigurationBuilder
                     $lines[] = '    tls internal';
                 }
                 $lines[] = '';
-                $lines[] = '    @maintenanceEndpoint path ' . self::MAINTENANCE_PATH;
+                $lines[] = '    @maintenanceEndpoint {';
+                $lines[] = '        path ' . self::MAINTENANCE_PATH;
+                $lines[] = '        method GET HEAD';
+                $lines[] = '    }';
                 $lines[] = '    handle @maintenanceEndpoint {';
                 $lines[] = '        root * ' . $this->quote($root);
                 $lines[] = '        rewrite * ' . self::MAINTENANCE_FILE;
