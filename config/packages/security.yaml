@@ -1,9 +1,14 @@
 security:
     # The administrator authenticator and provider are deliberately not
     # configured yet. Until they exist, the application fails closed.
+    providers:
+        administrator_provider:
+            id: App\\Security\\AdministratorUserProvider
+
     firewalls:
         main:
             lazy: true
+            provider: administrator_provider
 
     access_control:
         # Only the personal OIDC handshake is public. It does not grant admin
