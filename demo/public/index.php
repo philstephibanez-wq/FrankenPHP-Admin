@@ -67,7 +67,7 @@ function escapeDemoValue(string $value): string
     <header class="hero">
         <p class="eyebrow">FRANKENPHP ADMIN · INTEGRATED DEMO</p>
         <h1>PHP runtime</h1>
-        <p class="intro">This page reports the runtime serving this request. It does not expose phpinfo(), environment variables, filesystem paths or server configuration.</p>
+        <p class="intro">This page reports the runtime serving this request without exposing environment variables, filesystem paths or server configuration.</p>
     </header>
 
     <section class="panel" aria-labelledby="runtime-title">
