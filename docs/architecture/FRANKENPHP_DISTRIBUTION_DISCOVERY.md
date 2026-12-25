@@ -114,7 +114,7 @@ During the current phase, no OS service operation is permitted. Installing or in
 - No service mutation occurs in discovery, acquisition or verification.
 
 
-## 10. Current provider implementation boundary
+## 13. Current provider implementation boundary
 
 The `GitHubReleaseDistributionCatalog` queries the official latest-release endpoint, filters native assets by detected OS and CPU architecture, and reads GitHub's `digest` field when it contains a valid SHA-256 value.
 
@@ -142,7 +142,7 @@ GitHub CLI performs the cryptographic attestation verification and validates the
 
 The verification result is evidence for the staged artifact only. It does not inspect the embedded PHP runtime, install the distribution or register a runtime.
 
-## 11. Verified upstream snapshot — 2026-12-25
+## 12. Verified upstream snapshot — 2026-12-25
 
 The following is a dated observation, not a hard-coded availability matrix:
 
