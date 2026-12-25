@@ -14,4 +14,9 @@ final readonly class AcquiredDistribution
         public DistributionVerificationState $verification,
     ) {
     }
+
+    public function withVerification(DistributionVerificationState $verification): self
+    {
+        return new self($this->candidateId, $this->path, $this->digest, $this->size, $verification);
+    }
 }
