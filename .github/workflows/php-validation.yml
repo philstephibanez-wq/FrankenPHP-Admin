@@ -82,6 +82,9 @@ jobs:
       - name: Install locked dependencies
         run: composer install --no-interaction --prefer-dist --no-scripts
 
+      - name: Run PHPUnit suite
+        run: vendor/bin/phpunit --configuration phpunit.dist.xml
+
       - name: Verify multiplatform application path resolution
         run: php tests/Integration/application_path_resolution.php
 

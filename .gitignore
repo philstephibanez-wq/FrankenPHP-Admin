@@ -17,3 +17,7 @@
 /.symfony.local.yaml
 /compose.override.yaml
 /src/Service/SiteConfigurationBuilder.php.bak
+
+###> phpunit/phpunit ###
+/.phpunit.cache/
+###< phpunit/phpunit ###

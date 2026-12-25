@@ -27,6 +27,8 @@
         "symfony/mailer": "8.2.*"
     },
     "require-dev": {
+        "opis/json-schema": "^2.6.3",
+        "phpunit/phpunit": "^12.5",
         "symfony/stopwatch": "8.2.*",
         "symfony/web-profiler-bundle": "8.2.*"
     },
