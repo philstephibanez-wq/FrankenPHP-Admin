@@ -166,7 +166,7 @@ Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTT
 
 ## 8. Implémentation de l'authentification administrateur
 
-Le firewall `main` utilise `oidc_login` natif de Symfony 8.2 avec l'issuer Google, le scope `openid email`, l'identifiant `sub`, PKCE et le callback `/oidc/callback`. Le démarrage est `/admin/login/oidc/start`. Le provider applicatif reçoit les claims OIDC et exige un `email` valide ainsi que `email_verified=true`. Il recherche exclusivement une liaison Google déjà provisionnée et un compte `ADMINISTRATOR` actif dont l'adresse interne est vérifiée.
+Le firewall `main` utilise `oidc_login` natif de Symfony 8.2 avec l'issuer Google, le scope `openid email`, l'identifiant `sub`, PKCE et le callback `/oidc/callback`. La page canonique de connexion est `/login` ; le démarrage OIDC est `/login/oidc/start`. L'ancienne URL `/admin/login` redirige vers `/login` pour compatibilité. Le provider applicatif reçoit les claims OIDC et exige un `email` valide ainsi que `email_verified=true`. Il recherche exclusivement une liaison Google déjà provisionnée et un compte `ADMINISTRATOR` actif dont l'adresse interne est vérifiée.
 
 Le compte administrateur doit être provisionné explicitement dans `fpa_identity_accounts` puis lié au `sub` Google dans `fpa_identity_provider_links`. Aucun compte n'est créé automatiquement et aucune fusion par e-mail n'est réalisée.
 
