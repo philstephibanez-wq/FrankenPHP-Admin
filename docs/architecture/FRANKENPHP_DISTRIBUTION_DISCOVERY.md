@@ -112,3 +112,25 @@ During the current phase, no OS service operation is permitted. Installing or in
 - Installed runtime registration occurs only after embedded PHP version verification.
 - Registry storage is local, atomic and independent per installation.
 - No service mutation occurs in discovery, acquisition or verification.
+
+
+## 10. Verified upstream snapshot — 2026-12-25
+
+The following is a dated observation, not a hard-coded availability matrix:
+
+- FrankenPHP release `v1.14.2` is the latest release observed on the upstream release page.
+- The release notes identify PHP `8.6.1` in the standalone static and Windows binaries.
+- The same release notes identify Docker image builds for PHP `8.2.37`, `8.3.38`, `8.4.29`, `8.5.14` and `8.6.1`.
+- Upstream documentation states that latest-release standalone binaries are rebuilt daily; their checksums can therefore change without a new release.
+- Docker tags encode FrankenPHP version, PHP version and OS variant. An immutable image digest is required for reproducible identity.
+
+Consequences for the installer:
+- PHP 8.5 is not a universal native-binary default based on this snapshot; it is represented in the observed Docker image matrix.
+- Windows native binary discovery must not claim PHP 8.5 when the inspected asset embeds PHP 8.6.1.
+- The catalog must query upstream metadata at runtime and verify the actual artifact. This snapshot must never become a hard-coded supported-version list.
+
+Upstream references:
+- [FrankenPHP releases](https://github.com/php/frankenphp/releases)
+- [Standalone binary and attestation guidance](https://frankenphp.dev/docs/production/)
+- [Docker image tags and supported PHP variants](https://frankenphp.dev/docs/docker/)
+- [Static and mostly-static build characteristics](https://frankenphp.dev/docs/static/)
