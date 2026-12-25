@@ -91,6 +91,9 @@ jobs:
       - name: Run PHPUnit suite
         run: vendor/bin/phpunit --configuration phpunit.dist.xml
  
+      - name: Verify administrator security policy
+        run: php tests/Integration/admin_security_policy.php
+
       - name: Boot Symfony dependency injection container
         env:
           APP_ENV: "test"
