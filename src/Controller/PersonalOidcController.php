@@ -5,20 +5,26 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Service\PersonalOidcLoginService;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Twig\Environment;
 use Throwable;
 
-final class PersonalOidcController extends AbstractController
+final class PersonalOidcController
 {
     private const SESSION_KEY = 'fpa_personal_identity';
+    private const LOGOUT_CSRF_ID = 'personal_oidc_logout';
 
-    public function __construct(private readonly string $publicBaseUrl)
-    {
+    public function __construct(
+        private readonly string $publicBaseUrl,
+        private readonly Environment $twig,
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
+    ) {
     }
 
     #[Route(
@@ -74,7 +80,14 @@ final class PersonalOidcController extends AbstractController
             return $this->failureResponse();
         }
 
-        if (!is_string($state) || !is_string($authorizationCode)) {
+        if (
+            !is_string($state)
+            || $state === ''
+            || strlen($state) > 128
+            || !is_string($authorizationCode)
+            || $authorizationCode === ''
+            || strlen($authorizationCode) > 2048
+        ) {
             return $this->failureResponse(Response::HTTP_BAD_REQUEST);
         }
 
@@ -92,9 +105,10 @@ final class PersonalOidcController extends AbstractController
                 'authenticated_at' => time(),
             ]);
 
-            return $this->secureResponse($this->render('identity/personal_login_success.html.twig', [
-                'logout_token' => $this->container->get('security.csrf.token_manager')->getToken('personal_oidc_logout')->getValue(),
-            ]));
+            return $this->secureResponse(new Response($this->twig->render(
+                'identity/personal_login_success.html.twig',
+                ['logout_token' => $this->csrfTokenManager->getToken(self::LOGOUT_CSRF_ID)->getValue()],
+            )));
         } catch (Throwable) {
             return $this->failureResponse();
         }
@@ -107,11 +121,15 @@ final class PersonalOidcController extends AbstractController
     )]
     public function logout(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid(
-            'personal_oidc_logout',
-            (string) $request->request->get('_token', ''),
-        )) {
-            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        $token = $request->request->get('_token');
+        if (
+            !is_string($token)
+            || !$this->csrfTokenManager->isTokenValid(new CsrfToken(self::LOGOUT_CSRF_ID, $token))
+        ) {
+            return $this->secureResponse(new Response(
+                'Jeton CSRF invalide.',
+                Response::HTTP_FORBIDDEN,
+            ));
         }
 
         $session = $request->getSession();
