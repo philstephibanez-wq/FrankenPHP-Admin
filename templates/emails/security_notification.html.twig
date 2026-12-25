@@ -1,0 +1,7 @@
+{% extends 'emails/layout.html.twig' %}
+{% block content %}
+    <h1>Notification de sécurité</h1>
+    <p><strong>Événement :</strong> {{ event }}</p>
+    <p>{{ details }}</p>
+    <p class="muted">Date : {{ occurred_at }}</p>
+{% endblock %}
