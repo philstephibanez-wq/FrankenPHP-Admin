@@ -160,7 +160,8 @@ Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTT
 - [ ] Révocation administrative de sessions et invalidation globale après suspension.
 - [ ] Rôles et permissions fines, voters et contrôles au niveau des services.
 - [ ] Audit de toutes les opérations privilégiées et propagation de l'initiateur dans Messenger.
-- [ ] Validation CI du HEAD courant, HTTPS et proxy de production.
+- [x] Validation CI du HEAD `a5d1634` — run [51865689826](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51865689826), 4/4 jobs réussis.
+- [ ] Validation HTTPS, cookies et proxy de production.
 - [ ] Réouverture contrôlée du dashboard puis du CRUD Site V3.
 
 ## 8. Implémentation de l'authentification administrateur
