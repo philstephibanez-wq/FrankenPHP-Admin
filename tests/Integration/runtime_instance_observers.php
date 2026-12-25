@@ -88,8 +88,8 @@ try {
     if (!mkdir($procRoot . '/2468', 0700, true)) {
         throw new RuntimeException('Unable to create fake proc directory.');
     }
-    if (!symlink($executable, $procRoot . '/2468/exe')) {
-        throw new RuntimeException('Unable to create fake proc executable link.');
+    if (!copy($executable, $procRoot . '/2468/exe')) {
+        throw new RuntimeException('Unable to create fake proc executable file.');
     }
 
     $linuxProcess = new class implements ProcessExecutorInterface {
@@ -159,8 +159,7 @@ try {
 
     $tampered = $directory . DIRECTORY_SEPARATOR . 'tampered-frankenphp';
     file_put_contents($tampered, 'different executable');
-    unlink($procRoot . '/2468/exe');
-    symlink($tampered, $procRoot . '/2468/exe');
+    file_put_contents($procRoot . '/2468/exe', file_get_contents($tampered));
     $degraded = $linuxObserver->inspect($systemdInstance);
     assertRuntimeObserver($degraded->state === RuntimeServiceInstanceState::DEGRADED, 'Changed process executable must be degraded.');
     assertRuntimeObserver(!$degraded->ready, 'Changed process executable must not be ready.');
