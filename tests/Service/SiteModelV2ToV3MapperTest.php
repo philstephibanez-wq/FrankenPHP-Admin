@@ -14,7 +14,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
     public function testMapsMonoDocumentAndDoesNotMutateInput(): void
     {
         $input = $this->monoDocument();
-        $result = (new SiteModelV2ToV3Mapper())->map($input, true);
+        $result = (new SiteModelV2ToV3Mapper())->map($input, true, ['main' => '/srv/demo/public']);
 
         self::assertSame(2, $input->schema_version);
         self::assertSame('MONO', $input->site->mode);
@@ -37,7 +37,7 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         ]];
         $input->virtual_hosts[0]->target = (object) ['type' => 'component', 'id' => 'frontend'];
 
-        $result = (new SiteModelV2ToV3Mapper())->map($input, true);
+        $result = (new SiteModelV2ToV3Mapper())->map($input, true, ['main' => '/srv/demo/public']);
 
         self::assertSame('runtime', $result->virtual_hosts[0]->target->type);
         self::assertSame('app-runtime', $result->virtual_hosts[0]->target->id);
@@ -75,6 +75,16 @@ final class SiteModelV2ToV3MapperTest extends TestCase
         $input->virtual_hosts[0]->target = (object) ['type' => 'component', 'id' => 'missing'];
 
         $this->expectException(InvalidArgumentException::class);
+        (new SiteModelV2ToV3Mapper())->map($input, true);
+    }
+
+    public function testRequiresExplicitDocumentRootMapping(): void
+    {
+        $input = $this->monoDocument();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('document_root doit être fourni explicitement');
+
         (new SiteModelV2ToV3Mapper())->map($input, true);
     }
 
