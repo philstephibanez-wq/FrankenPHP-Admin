@@ -51,7 +51,7 @@ The provider must:
 2. download to a staging path, never directly over an installed runtime;
 3. verify the publisher's GitHub artifact attestation when available;
 4. compute and record the actual digest;
-5. run the candidate's version command in an isolated inspection step;
+5. run the candidate's version command in a controlled inspection step;
 6. verify the embedded PHP version and platform;
 7. atomically promote and register only after all checks pass.
 
@@ -127,20 +127,20 @@ The `DistributionAcquisitionService` adds a separate staging operation:
 - only then is the temporary file atomically promoted to a content-addressed staging artifact;
 - failed or mismatched downloads are removed.
 
-The checksum check establishes consistency with the digest returned by GitHub's release API. The separate `GitHubAttestationVerifier` now verifies GitHub's signed SLSA provenance and checks that its subject references the exact staged artifact digest. The signer workflow is not yet pinned. The acquired artifact is still not an installed runtime. The provider currently examines the latest release only, not historical releases or Docker manifests, and embedded PHP inspection is now implemented for direct native executables; runtime registration is not implemented. Candidates therefore remain non-selectable until those steps exist.
+The checksum check establishes consistency with the digest returned by GitHub's release API. The separate `GitHubAttestationVerifier` now verifies GitHub's signed SLSA provenance and checks that its subject references the exact staged artifact digest. The signer workflow is pinned to the upstream platform-specific workflow path. The acquired artifact is still not an installed runtime. The provider currently examines the latest release only, not historical releases or Docker manifests, and embedded PHP inspection is now implemented for direct native executables; runtime registration is not implemented. Candidates therefore remain non-selectable until those steps exist.
 
 ## 11. GitHub artifact attestation verification
 
 `GitHubAttestationVerifier` invokes the locally installed GitHub CLI with:
-- `gh attestation verify <artifact> --repo php/frankenphp`;
+- `gh attestation verify <artifact> --repo php/frankenphp --signer-workflow <platform-workflow>`;
 - the SLSA provenance v1 predicate type;
 - JSON output for an additional subject-digest equality check.
 
 The verifier refuses to proceed unless the staging artifact is still readable and its SHA-256 matches the digest recorded at acquisition time. A non-zero CLI exit, invalid JSON, empty attestation result or subject digest mismatch fails closed. The acquired artifact transitions to `ATTESTATION_VERIFIED` only after all checks pass.
 
-GitHub CLI performs the cryptographic attestation verification and validates the repository identity. The current integration does **not** yet pin an exact signer workflow identity with `--signer-workflow` or `--signer-repo`. This is a remaining hardening requirement: repository identity alone is weaker than an explicit trusted-builder policy. GitHub CLI must be installed separately; this verifier does not install it or alter system services.
+GitHub CLI performs the cryptographic attestation verification and validates the repository identity. The integration also pins the platform-specific upstream workflow with `--signer-workflow`: `static.yaml` for Linux/macOS and `windows.yaml` for Windows. The source repository and signer workflow are therefore both constrained. GitHub CLI must be installed separately; this verifier does not install it or alter system services.
 
-The verification result is evidence for the staged artifact only. It does not inspect the embedded PHP runtime, install the distribution or register a runtime.
+The verification result is evidence for the staged artifact only. It does not install the distribution or register a runtime.
 
 ## 12. Embedded runtime inspection
 
