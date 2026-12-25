@@ -4,7 +4,7 @@
 
 Décisions fonctionnelles validées le 25 décembre 2026. Ce document fixe le contrat de conception du chantier suivi par l'issue [#11](https://github.com/philstephibanez-wq/FrankenPHP-Admin/issues/11).
 
-**État au HEAD `ed81bf9` : le parcours administrateur Google OIDC et MFA TOTP est implémenté dans la branche, mais il n'est pas encore validé de bout en bout.** Le firewall Symfony protège le dashboard par `ROLE_ADMIN` et limite les routes MFA au rôle pré-MFA. Le provisionnement reste explicite. Le dernier succès CI identifié porte sur un commit antérieur (`59093d1`), pas sur le HEAD audité. Les tests HTTP, les permissions fines, les contrôles au niveau des services, la révocation des sessions, l'audit global et la validation HTTPS/proxy restent à réaliser. Le CRUD HTTP Site V3 demeure fermé et l'application ne doit pas être exposée à un réseau non maîtrisé.
+**État vérifié au HEAD `a5d1634` (26 décembre 2026) : le parcours administrateur Google OIDC et MFA TOTP est implémenté dans la branche. La CI [run 51865689826](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51865689826), exécutée sur ce HEAD, est verte (4/4 jobs). Cette CI valide les contrats automatisés présents, mais ne remplace pas les tests HTTP de bout en bout ni une revue de sécurité.** Les tests HTTP, les permissions fines, les contrôles au niveau des services, la révocation des sessions, l'audit global et la validation HTTPS/proxy restent à réaliser. Le CRUD HTTP Site V3 demeure fermé et l'application ne doit pas être exposée à un réseau non maîtrisé.
 
 ## Décisions retenues
 
