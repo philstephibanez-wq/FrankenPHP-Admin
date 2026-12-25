@@ -43,12 +43,12 @@ assertMailingDatabase(
 );
 
 $deliveries = new MailDeliveryStore($connection);
-$deliveries->create('delivery-test-0000000000000000000000000000', 'admin@example.test', 'Test', 'emails/security_notification', 'security');
+$deliveries->create('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'admin@example.test', 'Test', 'emails/security_notification', 'security');
 assertMailingDatabase(
-    $deliveries->markSending('delivery-test-0000000000000000000000000000'),
+    $deliveries->markSending('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
     'A pending delivery must be claimed by the worker.',
 );
-$deliveries->markSent('delivery-test-0000000000000000000000000000');
+$deliveries->markSent('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
 assertMailingDatabase(
     ($deliveries->getRecent(1)[0]['status'] ?? null) === 'SENT',
     'Successful transport must be recorded.',
@@ -119,7 +119,10 @@ $handler = new SendTransactionalEmailHandler(
     'FrankenPHP Admin',
 );
 $handler($message);
-$verificationDelivery = $deliveries->getRecent(1)[0] ?? [];
+$verificationDelivery = array_values(array_filter(
+    $deliveries->getRecent(10),
+    static fn (array $delivery): bool => $delivery['id'] === $message->deliveryId,
+))[0] ?? [];
 assertMailingDatabase(($verificationDelivery['status'] ?? null) === 'SENT', 'Null transport must exercise the complete delivery handler.');
 
 echo "PASS: Transactional mailing database, verification and rendering contract\n";
