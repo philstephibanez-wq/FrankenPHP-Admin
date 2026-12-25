@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\\Tests\\Platform\\Process;
+namespace App\Tests\Platform\Process;
 
-use App\\Platform\\Process\\ProcessRunner;
+use App\Platform\Process\ProcessRunner;
 use InvalidArgumentException;
-use PHPUnit\\Framework\\TestCase;
+use PHPUnit\Framework\TestCase;
 
 final class ProcessRunnerTest extends TestCase
 {
