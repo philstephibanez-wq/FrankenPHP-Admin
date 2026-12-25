@@ -43,7 +43,20 @@ Any future mutation capability must be a separate interface, separately authoriz
 - Process timeouts are mapped to `ProcessResult::timedOut`; a timed-out process is never considered successful.
 - Secrets must not be placed in command arguments or diagnostic output.
 
-## 5. Review findings from the local prototype
+## 5. Application path resolution
+
+`ApplicationPathResolver` is now injected into `SiteRegistryService`, `OperationJournalService`, `SiteDeploymentService` and `CaddyConfigurationManager`.
+
+- Relative application paths are anchored at the application project directory.
+- Absolute Unix paths, Windows drive paths and UNC paths are preserved.
+- Traversal outside the application directory and ambiguous Windows-relative paths are rejected.
+- The legacy Caddy preparation path delegates executable discovery and configuration validation to `FrankenPhpConfigurationValidator`; it no longer assumes `/usr/bin/frankenphp`.
+
+This wiring does not make every legacy operation cross-platform. In particular, the demo-specific `SiteDeploymentService` still invokes Linux `sudo` and `/usr/local/lib/frankenphp-admin/apply-demo`. That deployment adapter remains Linux-specific and must be separated before claiming Windows deployment support.
+
+The standalone `application_path_resolution.php` contract runs in the dependency-installed CI job and covers relative POSIX paths, relative Windows separators, absolute Unix paths, Windows drive paths, UNC paths and rejected traversal/ambiguous inputs.
+
+## 6. Review findings from the local prototype
 
 The 26 Platform source and test files from the local audit archive have been published on this branch. PHP syntax validation passed for all 26 files in the audit environment.
 
@@ -55,7 +68,7 @@ The following points remain before treating this layer as production-ready:
 - `ExecutableResolver` deliberately excludes `.bat` and `.cmd`; this limitation must be surfaced in installer diagnostics.
 - The process result contract and platform adapters are not yet wired to installer workflows.
 
-## 6. Acceptance criteria
+## 7. Acceptance criteria
 
 - The same application code runs on supported Linux and Windows versions.
 - Platform detection is deterministic and covered by tests.
