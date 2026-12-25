@@ -34,7 +34,7 @@ final class PersonalOidcControllerTest extends TestCase
 
     public function testStartRejectsAnUntrustedHttpOrigin(): void
     {
-        $controller = new PersonalOidcController('https://identity.example.test');
+        $controller = new PersonalOidcController('http://login.example.test');
         $router = $this->createMock(UrlGeneratorInterface::class);
 
         $response = $controller->start(
