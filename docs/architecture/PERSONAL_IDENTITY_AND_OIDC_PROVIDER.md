@@ -49,7 +49,7 @@ Le stockage métier doit rester fondé sur Doctrine DBAL ; ne pas introduire Doc
 
 Le premier incrément de persistance utilise deux tables initialisées par la commande idempotente `app:identity:setup` :
 
-- `fpa_identity_accounts` : identifiant interne aléatoire immuable, type (`PERSONAL` ou `ADMINISTRATOR`), état (`PENDING`, `ACTIVE`, `SUSPENDED`, `DISABLED`), e-mail facultatif, indicateur de vérification, nom affiché et horodatages.
+- `fpa_identity_accounts` : identifiant interne aléatoire immuable, type (`PERSONAL` ou `ADMINISTRATOR`), état (`PENDING`, `ACTIVE`, `SUSPENDED`, `DISABLED`, `DELETED`), e-mail facultatif, indicateur de vérification, nom affiché et horodatages.
 - `fpa_identity_provider_links` : compte lié, identifiant du fournisseur, sujet externe stable, e-mail externe facultatif, indicateur de vérification et date de liaison. Une contrainte unique porte sur le couple fournisseur + sujet ; une clé étrangère rattache la liaison au compte.
 
 Le service DBAL `IdentityAccountStore` crée explicitement un compte, rattache un sujet externe à un compte déjà provisionné et retrouve un compte par le couple fournisseur + sujet. Il ne crée jamais de compte lors d'une connexion et ne recherche jamais un compte par e-mail. Deux comptes partageant la même adresse restent distincts.
