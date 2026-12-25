@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Platform\Model\Architecture;
 use App\Platform\Model\OperatingSystem;
+use App\Platform\Process\ExecutableResolver;
 use App\Platform\Process\ProcessExecutorInterface;
 use App\Platform\Process\ProcessResult;
 use App\Runtime\Distribution\DistributionVerificationState;
@@ -22,6 +23,7 @@ $files = [
     'src/Platform/Model/Architecture.php',
     'src/Platform/Model/OperatingSystem.php',
     'src/Platform/Process/ProcessResult.php',
+    'src/Platform/Process/ExecutableResolver.php',
     'src/Platform/Process/ProcessExecutorInterface.php',
     'src/Runtime/Distribution/DistributionVerificationState.php',
     'src/Runtime/Distribution/RuntimeInspection.php',
@@ -108,6 +110,7 @@ try {
     $linuxObserver = new SystemdRuntimeInstanceObserver(
         $runtimeRegistry,
         $linuxProcess,
+        new ExecutableResolver(),
         $procRoot,
         '/test/systemctl',
         '/test/ss',
