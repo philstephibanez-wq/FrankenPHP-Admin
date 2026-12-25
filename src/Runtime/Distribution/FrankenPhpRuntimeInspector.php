@@ -21,6 +21,7 @@ final readonly class FrankenPhpRuntimeInspector
         string $executablePath,
         string $expectedFrankenPhpVersion,
         PlatformInfo $platform,
+        ?VerifiedDistributionExtraction $extraction = null,
     ): RuntimeInspection {
         if ($distribution->verification !== DistributionVerificationState::ATTESTATION_VERIFIED) {
             throw new RuntimeException('Inspection refusée : l’attestation de l’artefact doit être vérifiée.');
@@ -37,19 +38,35 @@ final readonly class FrankenPhpRuntimeInspector
 
         $artifactRealPath = realpath($distribution->path);
         $executableRealPath = realpath($executablePath);
-        if ($artifactRealPath === false || $executableRealPath === false || $artifactRealPath !== $executableRealPath) {
-            throw new RuntimeException('Pour cette première version, le binaire inspecté doit être exactement l’artefact attesté ; les archives nécessitent une extraction vérifiée dédiée.');
+        if ($artifactRealPath === false || $executableRealPath === false) {
+            throw new RuntimeException('Le chemin de l’artefact ou du binaire FrankenPHP est invalide.');
         }
 
-        if (!is_file($executablePath) || !is_readable($executablePath)) {
+        if ($platform->operatingSystem->value === 'windows') {
+            if ($extraction === null
+                || !hash_equals($distribution->digest, $extraction->sourceArtifactDigest)
+                || realpath($extraction->executablePath) !== $executableRealPath
+                || !str_starts_with($executableRealPath, rtrim(realpath($extraction->directory) ?: '', DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                throw new RuntimeException('Inspection Windows refusée : extraction attestée absente ou incohérente.');
+            }
+
+            $executableDigest = 'sha256:' . hash_file('sha256', $executableRealPath);
+            if (!hash_equals($extraction->executableDigest, $executableDigest)) {
+                throw new RuntimeException('Le binaire extrait a changé depuis la vérification de l’archive.');
+            }
+        } elseif ($executableRealPath !== $artifactRealPath || $extraction !== null) {
+            throw new RuntimeException('Sur cette plateforme, le binaire inspecté doit être exactement l’artefact attesté.');
+        }
+
+        if (!is_file($executableRealPath) || !is_readable($executableRealPath)) {
             throw new RuntimeException('Le binaire FrankenPHP à inspecter est absent ou illisible.');
         }
 
-        if ($platform->operatingSystem->value !== 'windows' && !is_executable($executablePath)) {
+        if ($platform->operatingSystem->value !== 'windows' && !is_executable($executableRealPath)) {
             throw new RuntimeException('Le binaire FrankenPHP n’est pas exécutable.');
         }
 
-        $versionResult = $this->processExecutor->run([$executablePath, 'version'], timeout: 20.0);
+        $versionResult = $this->processExecutor->run([$executableRealPath, 'version'], timeout: 20.0);
         if (!$versionResult->isSuccessful()) {
             throw new RuntimeException('La commande FrankenPHP version a échoué : ' . trim($versionResult->stderr));
         }
@@ -77,7 +94,7 @@ final readonly class FrankenPhpRuntimeInspector
             . '], JSON_THROW_ON_ERROR);';
 
         $phpResult = $this->processExecutor->run(
-            [$executablePath, 'php-cli', '-r', $phpProbe],
+            [$executableRealPath, 'php-cli', '-r', $phpProbe],
             timeout: 20.0,
         );
 
