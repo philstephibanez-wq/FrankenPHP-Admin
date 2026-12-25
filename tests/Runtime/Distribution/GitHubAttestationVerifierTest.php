@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Runtime\Distribution;
 
 use App\Platform\Process\ExecutableResolver;
+use App\Platform\Model\OperatingSystem;
 use App\Platform\Process\ProcessExecutorInterface;
 use App\Platform\Process\ProcessResult;
 use App\Runtime\Distribution\AcquiredDistribution;
@@ -91,6 +92,8 @@ final class GitHubAttestationVerifierTest extends TestCase
                 ?float $timeout = 30.0,
             ): ProcessResult {
                 self::assertContains('--repo', $command);
+                self::assertContains('--signer-workflow', $command);
+                self::assertContains('php/frankenphp/.github/workflows/static.yaml', $command);
                 self::assertContains('php/frankenphp', $command);
                 self::assertContains('--predicate-type', $command);
                 self::assertContains('https://slsa.dev/provenance/v1', $command);
@@ -109,6 +112,7 @@ final class GitHubAttestationVerifierTest extends TestCase
             $this->artifactPath,
             $this->digest,
             (int) filesize($this->artifactPath),
+            OperatingSystem::LINUX,
             DistributionVerificationState::CHECKSUM_VERIFIED,
         );
     }
