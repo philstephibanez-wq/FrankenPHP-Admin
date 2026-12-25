@@ -155,7 +155,7 @@ final readonly class SiteModelV3RegistryService
         if (!$registry instanceof stdClass
             || ($registry->version ?? null) !== self::REGISTRY_VERSION
             || !is_array($registry->sites ?? null)
-            || !($registry->maintenance_states ?? null) instanceof stdClass) {
+            || !(($registry->maintenance_states ?? null) instanceof stdClass)) {
             throw new RuntimeException('Structure ou version du registre Site Model V3 invalide.');
         }
 
