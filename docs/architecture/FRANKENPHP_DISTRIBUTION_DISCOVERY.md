@@ -114,65 +114,9 @@ During the current phase, no OS service operation is permitted. Installing or in
 - No service mutation occurs in discovery, acquisition or verification.
 
 
-## 14. Current provider implementation boundary
 
-The `GitHubReleaseDistributionCatalog` queries the official latest-release endpoint, filters native assets by detected OS and CPU architecture, and reads GitHub's `digest` field when it contains a valid SHA-256 value.
 
-The `DistributionAcquisitionService` adds a separate staging operation:
-- acquisition is refused when the candidate has no official SHA-256 digest;
-- the initial URL must use the official `github.com` host;
-- redirects are limited and the final host must belong to the GitHub release asset hosts allowlisted by the service;
-- downloads are streamed to a unique temporary file, with a 512 MiB limit;
-- the locally computed SHA-256 must match the release API digest;
-- only then is the temporary file atomically promoted to a content-addressed staging artifact;
-- failed or mismatched downloads are removed.
 
-The checksum check establishes consistency with the digest returned by GitHub's release API. The separate `GitHubAttestationVerifier` now verifies GitHub's signed SLSA provenance and checks that its subject references the exact staged artifact digest. The signer workflow is pinned to the upstream platform-specific workflow path. The acquired artifact is still not an installed runtime. The provider currently examines the latest release only, not historical releases or Docker manifests, and embedded PHP inspection is now implemented for direct native executables; runtime registration is not implemented. Candidates therefore remain non-selectable until those steps exist.
 
-## 11. GitHub artifact attestation verification
 
-`GitHubAttestationVerifier` invokes the locally installed GitHub CLI with:
-- `gh attestation verify <artifact> --repo php/frankenphp --signer-workflow <platform-workflow>`;
-- the SLSA provenance v1 predicate type;
-- JSON output for an additional subject-digest equality check.
 
-The verifier refuses to proceed unless the staging artifact is still readable and its SHA-256 matches the digest recorded at acquisition time. A non-zero CLI exit, invalid JSON, empty attestation result or subject digest mismatch fails closed. The acquired artifact transitions to `ATTESTATION_VERIFIED` only after all checks pass.
-
-GitHub CLI performs the cryptographic attestation verification and validates the repository identity. The integration also pins the platform-specific upstream workflow with `--signer-workflow`: `static.yaml` for Linux/macOS and `windows.yaml` for Windows. The source repository and signer workflow are therefore both constrained. GitHub CLI **2.102.0 or newer** is required. Versions up to 2.101.0 had a `--signer-workflow` prefix-matching vulnerability; the verifier checks the installed CLI version before invoking attestation verification. GitHub CLI must be installed separately; this verifier does not install it or alter system services.
-
-The verification result is evidence for the staged artifact only. It does not install the distribution or register a runtime.
-
-## 12. Embedded runtime inspection
-
-`FrankenPhpRuntimeInspector` inspects only an artifact already marked `ATTESTATION_VERIFIED`. It re-hashes the staged file before execution and refuses any digest change.
-
-For a native executable, it runs:
-- `frankenphp version` to identify and compare the FrankenPHP version with the expected release;
-- `frankenphp php-cli -r` to query `PHP_VERSION`, `PHP_VERSION_ID`, `PHP_ZTS`, `PHP_SAPI` and `get_loaded_extensions()`.
-
-The resulting `RuntimeInspection` records the detected FrankenPHP/PHP versions, thread-safety mode, SAPI, extensions, platform and verified artifact digest. It does not install or register a runtime.
-
-The executable inspected must currently be the exact same filesystem object as the attested artifact. This deliberately excludes Windows ZIP assets in this iteration: they require a separate safe extraction stage and a policy linking the extracted executable to the attested archive. The inspector does not execute an arbitrary extracted path.
-
-The process is time-limited, but it is not yet isolated in an OS sandbox. The artifact is attested by the upstream publisher before execution; production-grade sandboxing remains a hardening requirement.
-
-## 13. Verified upstream snapshot — 2026-12-25
-
-The following is a dated observation, not a hard-coded availability matrix:
-
-- FrankenPHP release `v1.14.2` is the latest release observed on the upstream release page.
-- The release notes identify PHP `8.6.1` in the standalone static and Windows binaries.
-- The same release notes identify Docker image builds for PHP `8.2.37`, `8.3.38`, `8.4.29`, `8.5.14` and `8.6.1`.
-- Upstream documentation states that latest-release standalone binaries are rebuilt daily; their checksums can therefore change without a new release.
-- Docker tags encode FrankenPHP version, PHP version and OS variant. An immutable image digest is required for reproducible identity.
-
-Consequences for the installer:
-- PHP 8.5 is not a universal native-binary default based on this snapshot; it is represented in the observed Docker image matrix.
-- Windows native binary discovery must not claim PHP 8.5 when the inspected asset embeds PHP 8.6.1.
-- The catalog must query upstream metadata at runtime and verify the actual artifact. This snapshot must never become a hard-coded supported-version list.
-
-Upstream references:
-- [FrankenPHP releases](https://github.com/php/frankenphp/releases)
-- [Standalone binary and attestation guidance](https://frankenphp.dev/docs/production/)
-- [Docker image tags and supported PHP variants](https://frankenphp.dev/docs/docker/)
-- [Static and mostly-static build characteristics](https://frankenphp.dev/docs/static/)
