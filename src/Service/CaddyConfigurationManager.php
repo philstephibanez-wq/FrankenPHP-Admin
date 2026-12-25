@@ -13,7 +13,7 @@ final class CaddyConfigurationManager
         private readonly SiteRegistryService $registry,
         private readonly SiteModelV3RegistryService $siteModelV3Registry,
         private readonly SiteConfigurationBuilder $builder,
-        private readonly \\App\\Runtime\\Instance\\RuntimeTargetResolver $runtimeTargetResolver,
+        private readonly \App\Runtime\Instance\RuntimeTargetResolver $runtimeTargetResolver,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
         #[Autowire('%env(CADDY_DEPLOY_PATH)%')]
