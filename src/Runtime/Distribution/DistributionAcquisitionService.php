@@ -118,6 +118,7 @@ final readonly class DistributionAcquisitionService
                 path: $finalPath,
                 digest: $actualDigest,
                 size: $size,
+                operatingSystem: $candidate->operatingSystem,
                 verification: DistributionVerificationState::CHECKSUM_VERIFIED,
             );
         } catch (TransportExceptionInterface $exception) {
