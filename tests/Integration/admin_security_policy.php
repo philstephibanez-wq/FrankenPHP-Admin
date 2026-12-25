@@ -39,6 +39,13 @@ if ($accessControl !== $expectedPublic) {
     throw new RuntimeException('La politique doit limiter les routes publiques, autoriser uniquement le périmètre pré-MFA et protéger le reste par ROLE_ADMIN.');
 }
 
+if (($firewalls['main']['logout']['path'] ?? null) !== 'admin_logout'
+    || ($firewalls['main']['logout']['enable_csrf'] ?? false) !== true
+    || ($firewalls['main']['logout']['csrf_token_id'] ?? null) !== 'admin_logout'
+) {
+    throw new RuntimeException('La déconnexion administrateur doit être POST et protégée par CSRF.');
+}
+
 if (($security['role_hierarchy']['ROLE_ADMIN'] ?? null) !== ['ROLE_ADMIN_PRE_MFA']) {
     throw new RuntimeException('ROLE_ADMIN doit hériter uniquement du périmètre pré-MFA.');
 }

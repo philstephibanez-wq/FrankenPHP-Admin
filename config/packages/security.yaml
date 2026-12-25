@@ -22,6 +22,11 @@ security:
                 failure_path: /admin/login/failed
                 default_target_path: /admin/mfa/challenge
                 always_use_default_target_path: true
+            logout:
+                path: admin_logout
+                target: /admin/login
+                enable_csrf: true
+                csrf_token_id: admin_logout
 
     access_control:
         - { path: '^/identity/personal/google/(start|callback)$', roles: PUBLIC_ACCESS }

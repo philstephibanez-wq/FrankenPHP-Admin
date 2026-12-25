@@ -12,5 +12,9 @@
         {% endfor %}
     </ul>
     <p><a href="{{ path('admin_mfa_challenge') }}">Continuer vers la vérification MFA</a></p>
+    <form method="post" action="{{ path('admin_logout') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_logout') }}">
+        <button type="submit">Déconnexion</button>
+    </form>
 </main>
 {% endblock %}

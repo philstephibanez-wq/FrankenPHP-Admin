@@ -10,6 +10,10 @@
 controllers:
     resource: routing.controllers
 
+admin_logout:
+    path: /admin/logout
+    methods: [POST]
+
 _security:
     resource: security.route_loader
     type: service
