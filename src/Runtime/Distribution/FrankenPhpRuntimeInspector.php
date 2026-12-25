@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Runtime\Distribution;
 
 use App\Platform\Model\PlatformInfo;
+use App\Platform\Model\OperatingSystem;
 use App\Platform\Process\ProcessExecutorInterface;
 use JsonException;
 use RuntimeException;
@@ -26,7 +27,6 @@ final readonly class FrankenPhpRuntimeInspector
         if ($distribution->verification !== DistributionVerificationState::ATTESTATION_VERIFIED) {
             throw new RuntimeException('Inspection refusée : l’attestation de l’artefact doit être vérifiée.');
         }
-
         if (!is_file($distribution->path) || !is_readable($distribution->path)) {
             throw new RuntimeException('L’artefact staging est absent ou illisible.');
         }
@@ -42,28 +42,116 @@ final readonly class FrankenPhpRuntimeInspector
             throw new RuntimeException('Le chemin de l’artefact ou du binaire FrankenPHP est invalide.');
         }
 
-        if ($platform->operatingSystem->value === 'windows') {
-            $extractionDirectory = $extraction !== null ? realpath($extraction->directory) : false;
-            if ($extraction === null
-                || $extractionDirectory === false
-                || !is_dir($extractionDirectory)
-                || !hash_equals($distribution->digest, $extraction->sourceArtifactDigest)
-                || realpath($extraction->executablePath) !== $executableRealPath
-                || basename($executableRealPath) !== 'frankenphp.exe'
-                || !str_starts_with($executableRealPath, rtrim($extractionDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
-                || !isset($extraction->fileDigests['frankenphp.exe'])
-                || !hash_equals($extraction->fileDigests['frankenphp.exe'], $extraction->executableDigest)) {
-                throw new RuntimeException('Inspection Windows refusée : extraction attestée absente ou incohérente.');
-            }
-
-            $executableDigest = 'sha256:' . hash_file('sha256', $executableRealPath);
-            if (!hash_equals($extraction->executableDigest, $executableDigest)) {
-                throw new RuntimeException('Le binaire extrait a changé depuis la vérification de l’archive.');
-            }
+        if ($platform->operatingSystem === OperatingSystem::WINDOWS) {
+            $this->assertWindowsExtraction($distribution, $executableRealPath, $extraction);
         } elseif ($executableRealPath !== $artifactRealPath || $extraction !== null) {
             throw new RuntimeException('Sur cette plateforme, le binaire inspecté doit être exactement l’artefact attesté.');
         }
 
+        return $this->probeExecutable(
+            $executableRealPath,
+            $expectedFrankenPhpVersion,
+            $platform,
+            $artifactDigest,
+        );
+    }
+
+    public function inspectInstalled(
+        InstalledRuntimeDistribution $installed,
+        RuntimeInspection $sourceInspection,
+        string $expectedFrankenPhpVersion,
+        PlatformInfo $platform,
+    ): RuntimeInspection {
+        if ($sourceInspection->verification !== DistributionVerificationState::ATTESTATION_VERIFIED
+            || !hash_equals($sourceInspection->artifactDigest, $installed->sourceArtifactDigest)) {
+            throw new RuntimeException('Inspection post-installation refusée : provenance attestée incohérente.');
+        }
+
+        $directory = realpath($installed->directory);
+        $executable = realpath($installed->executablePath);
+        if ($directory === false || $executable === false || !is_dir($directory)
+            || !str_starts_with($executable, rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+            || !is_file($executable) || !is_readable($executable)) {
+            throw new RuntimeException('Le runtime installé est absent ou sort de son répertoire.');
+        }
+
+        $isWindows = $platform->operatingSystem === OperatingSystem::WINDOWS;
+        if ($isWindows && basename($executable) !== 'frankenphp.exe') {
+            throw new RuntimeException('Le runtime Windows installé ne contient pas le binaire attendu.');
+        }
+        if (!$isWindows && !is_executable($executable)) {
+            throw new RuntimeException('Le binaire Unix installé ne possède pas le droit d’exécution.');
+        }
+
+        $actualNames = [];
+        foreach (new \FilesystemIterator($directory, \FilesystemIterator::SKIP_DOTS) as $entry) {
+            if (!$entry->isFile() || $entry->isLink()) {
+                throw new RuntimeException('Le runtime installé contient un élément inattendu.');
+            }
+            $actualNames[] = $entry->getFilename();
+        }
+        sort($actualNames, SORT_STRING);
+        $expectedNames = array_keys($installed->fileDigests);
+        sort($expectedNames, SORT_STRING);
+        if ($actualNames !== $expectedNames) {
+            throw new RuntimeException('Le contenu du runtime installé diffère du manifeste validé.');
+        }
+
+        foreach ($installed->fileDigests as $name => $digest) {
+            $path = $directory . DIRECTORY_SEPARATOR . $name;
+            if (!is_file($path) || is_link($path)
+                || !hash_equals($digest, 'sha256:' . hash_file('sha256', $path))) {
+                throw new RuntimeException('Un fichier du runtime installé ne correspond plus au manifeste.');
+            }
+        }
+
+        $executableDigest = 'sha256:' . hash_file('sha256', $executable);
+        if (!hash_equals($installed->executableDigest, $executableDigest)
+            || !hash_equals($sourceInspection->executableDigest, $executableDigest)) {
+            throw new RuntimeException('Le binaire installé ne correspond pas au binaire inspecté avant installation.');
+        }
+
+        return $this->probeExecutable(
+            $executable,
+            $expectedFrankenPhpVersion,
+            $platform,
+            $sourceInspection->artifactDigest,
+        );
+    }
+
+    private function assertWindowsExtraction(
+        AcquiredDistribution $distribution,
+        string $executableRealPath,
+        ?VerifiedDistributionExtraction $extraction,
+    ): void {
+        $extractionDirectory = $extraction !== null ? realpath($extraction->directory) : false;
+        if ($extraction === null
+            || $extractionDirectory === false
+            || !is_dir($extractionDirectory)
+            || !hash_equals($distribution->digest, $extraction->sourceArtifactDigest)
+            || realpath($extraction->executablePath) !== $executableRealPath
+            || basename($executableRealPath) !== 'frankenphp.exe'
+            || !str_starts_with($executableRealPath, rtrim($extractionDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+            || !isset($extraction->fileDigests['frankenphp.exe'])
+            || !hash_equals($extraction->fileDigests['frankenphp.exe'], $extraction->executableDigest)) {
+            throw new RuntimeException('Inspection Windows refusée : extraction attestée absente ou incohérente.');
+        }
+
+        foreach ($extraction->fileDigests as $name => $digest) {
+            $path = $extractionDirectory . DIRECTORY_SEPARATOR . $name;
+            if (!is_file($path) || is_link($path)
+                || !hash_equals($digest, 'sha256:' . hash_file('sha256', $path))) {
+                throw new RuntimeException('Le manifeste de l’extraction Windows ne correspond plus aux fichiers.');
+            }
+        }
+    }
+
+    private function probeExecutable(
+        string $executablePath,
+        string $expectedFrankenPhpVersion,
+        PlatformInfo $platform,
+        string $artifactDigest,
+    ): RuntimeInspection {
         if (!is_file($executableRealPath) || !is_readable($executableRealPath)) {
             throw new RuntimeException('Le binaire FrankenPHP à inspecter est absent ou illisible.');
         }
