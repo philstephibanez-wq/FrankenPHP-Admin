@@ -1,0 +1,8 @@
+{% extends 'emails/layout.html.twig' %}
+{% block content %}
+    <h1>Échec d'une opération</h1>
+    <p><strong>Site :</strong> {{ site_id }}</p>
+    <p><strong>Opération :</strong> {{ operation_id }}</p>
+    <p>{{ summary }}</p>
+    <p class="muted">Date : {{ occurred_at }}</p>
+{% endblock %}
