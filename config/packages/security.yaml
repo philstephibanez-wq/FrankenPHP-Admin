@@ -1,0 +1,16 @@
+security:
+    # The administrator authenticator and provider are deliberately not
+    # configured yet. Until they exist, the application fails closed.
+    firewalls:
+        main:
+            lazy: true
+
+    access_control:
+        # Only the personal OIDC handshake is public. It does not grant admin
+        # privileges and stores its identity in a separate session namespace.
+        - { path: '^/identity/personal/google/(start|callback)$', roles: PUBLIC_ACCESS }
+        - { path: '^/identity/personal/logout$', roles: PUBLIC_ACCESS }
+
+        # Deny every other application route unless an administrator principal
+        # with the explicit role is authenticated.
+        - { path: '^/', roles: ROLE_ADMIN }
