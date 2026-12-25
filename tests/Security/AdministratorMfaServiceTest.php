@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Security;
 
 use App\Security\AdministratorMfaService;
+use App\Security\SecurityAuditLogger;
+use App\Security\SecurityRateLimiter;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\TestCase;
 
@@ -61,6 +63,25 @@ final class AdministratorMfaServiceTest extends TestCase
         self::assertGreaterThanOrEqual(4, (int) $connection->fetchOne('SELECT COUNT(*) FROM fpa_security_audit_events'));
         $details = (string) $connection->fetchOne('SELECT details_json FROM fpa_security_audit_events LIMIT 1');
         self::assertStringNotContainsString($secret, $details);
+    }
+
+    public function testRateLimiterBlocksAttemptsAfterTheConfiguredThreshold(): void
+    {
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
+        $connection->executeStatement(
+            'CREATE TABLE fpa_security_rate_limits (bucket_key VARCHAR(64) PRIMARY KEY, scope VARCHAR(80), subject_hash VARCHAR(64), window_started_at INTEGER, attempt_count INTEGER, blocked_until INTEGER NULL, updated_at VARCHAR(40))',
+        );
+        $limiter = new SecurityRateLimiter($connection, 'test-application-secret');
+
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            self::assertTrue($limiter->consume('admin_login', 'subject-1', 5, 300, 300));
+        }
+
+        self::assertFalse($limiter->consume('admin_login', 'subject-1', 5, 300, 300));
+        self::assertTrue($limiter->consume('admin_login', 'subject-2', 5, 300, 300));
     }
 
     private function totp(string $secret, int $step): string
