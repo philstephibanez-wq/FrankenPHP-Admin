@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Runtime\Distribution;
 
+use App\Platform\Model\OperatingSystem;
 use App\Platform\Process\ExecutableResolver;
 use App\Platform\Process\ProcessExecutorInterface;
 use JsonException;
@@ -48,6 +49,8 @@ final readonly class GitHubAttestationVerifier
             $distribution->path,
             '--repo',
             self::PUBLISHER_REPOSITORY,
+            '--signer-workflow',
+            $this->signerWorkflow($distribution->operatingSystem),
             '--predicate-type',
             self::SLSA_PROVENANCE_V1,
             '--format',
@@ -97,5 +100,15 @@ final readonly class GitHubAttestationVerifier
         }
 
         return $distribution->withVerification(DistributionVerificationState::ATTESTATION_VERIFIED);
+    }
+
+    private function signerWorkflow(OperatingSystem $operatingSystem): string
+    {
+        return match ($operatingSystem) {
+            OperatingSystem::LINUX,
+            OperatingSystem::MACOS => 'php/frankenphp/.github/workflows/static.yaml',
+            OperatingSystem::WINDOWS => 'php/frankenphp/.github/workflows/windows.yaml',
+            OperatingSystem::UNKNOWN => throw new RuntimeException('Impossible de vérifier une attestation pour une plateforme inconnue.'),
+        };
     }
 }
