@@ -26,6 +26,14 @@ final readonly class PersonalOidcLoginService
     }
 
     /**
+     * Consume a provider-denied callback so its state cannot be replayed.
+     */
+    public function cancel(string $providerIdentifier, string $state): void
+    {
+        $this->transactions->consume($providerIdentifier, $state);
+    }
+
+    /**
      * Consume and validate one OIDC callback.
      *
      * Returns only the immutable internal account identifier. The caller must

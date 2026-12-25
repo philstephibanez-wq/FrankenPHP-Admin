@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion personnelle</title>
+</head>
+<body>
+<main>
+    <h1>Connexion personnelle réussie</h1>
+    <p>Votre identité personnelle est authentifiée auprès de FrankenPHP Admin.</p>
+    <form method="post" action="{{ path('personal_oidc_logout') }}">
+        <input type="hidden" name="_token" value="{{ logout_token }}">
+        <button type="submit">Fermer la session personnelle</button>
+    </form>
+</main>
+</body>
+</html>

@@ -100,7 +100,20 @@ jobs:
           MAILER_FROM_ADDRESS: "noreply@example.test"
           MAILER_FROM_NAME: "FrankenPHP Admin"
           MESSENGER_TRANSPORT_DSN: "sync://"
+          PERSONAL_OIDC_BASE_URL: "https://identity.example.test"
         run: php -r 'require "vendor/autoload.php"; $kernel = new App\Kernel("test", true); $kernel->boot(); echo "Container booted\\n";'
+
+      - name: Verify personal OIDC routes
+        env:
+          APP_ENV: "test"
+          APP_SECRET: "identity-container-validation-secret"
+          DATABASE_URL: "sqlite:///:memory:"
+          MAILER_DSN: "null://null"
+          MAILER_FROM_ADDRESS: "noreply@example.test"
+          MAILER_FROM_NAME: "FrankenPHP Admin"
+          MESSENGER_TRANSPORT_DSN: "sync://"
+          PERSONAL_OIDC_BASE_URL: "https://identity.example.test"
+        run: php bin/console debug:router personal_oidc --env=test
 
       - name: Verify multiplatform application path resolution
         run: php tests/Integration/application_path_resolution.php

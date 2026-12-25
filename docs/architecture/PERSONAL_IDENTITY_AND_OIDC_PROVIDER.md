@@ -211,3 +211,18 @@ Le registre des fournisseurs est extensible et indexé par identifiant stable. L
 La connexion personnelle est refusée si le compte n'existe pas, n'est pas de type \`PERSONAL\` ou n'est pas à l'état \`ACTIVE\`. Aucun compte n'est créé, aucune liaison n'est ajoutée et aucune fusion par e-mail n'est réalisée au login.
 
 Le service ne crée pas lui-même de session authentifiée. Le futur contrôleur devra renouveler l'identifiant de session (\`migrate(true)\`) après validation, puis ne stocker que l'identifiant interne du compte et les attributs de session strictement nécessaires. Ce raccordement HTTP reste subordonné à la mise en place de la politique globale d'authentification et d'autorisation de l'administration ; aucun dashboard ni CRUD n'est ouvert par cet incrément.
+
+
+## Parcours HTTP personnel — Google OIDC
+
+Le premier parcours HTTP personnel est isolé des routes d'administration :
+
+- \`GET /identity/personal/google/start\` initialise une transaction serveur et redirige vers Google.
+- \`GET /identity/personal/google/callback\` consomme le state, valide l'identité OIDC, renouvelle l'identifiant de session avec destruction de l'ancien identifiant, puis stocke uniquement l'identifiant interne, le fournisseur et l'heure d'authentification dans la session personnelle.
+- \`POST /identity/personal/logout\` exige un jeton CSRF, supprime l'identité personnelle de la session et renouvelle l'identifiant de session.
+
+L'origine publique du callback est configurée par \`PERSONAL_OIDC_BASE_URL\`. HTTPS est obligatoire, sauf pour les origines locales \`localhost\`, \`127.0.0.1\` et \`::1\`. Cette origine doit correspondre exactement à l'URI de redirection enregistrée dans la console du fournisseur Google.
+
+Les erreurs du fournisseur consomment également la transaction state lorsqu'elle est présente. Les réponses ne divulguent pas les détails de l'échec et portent des en-têtes anti-cache et anti-référent.
+
+**Limite de sécurité explicite :** ce parcours établit une session personnelle distincte, mais ne configure pas encore le firewall Symfony et ne protège pas le dashboard ni les mutations d'administration. Il ne faut pas utiliser cette session personnelle comme preuve d'authentification administrateur. L'issue #11 reste bloquante avant toute exposition réseau du backoffice.

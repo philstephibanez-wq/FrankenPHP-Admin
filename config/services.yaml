@@ -3,6 +3,7 @@
 parameters:
     turnstile_empty: ''
     identity_provider_empty: ''
+    personal_oidc_base_url_empty: ''
     turnstile_disabled: false
 
 services:
@@ -44,3 +45,7 @@ services:
     App\Service\ExternalIdentityProviderRegistry:
         arguments:
             $providers: !tagged_iterator app.external_identity_provider
+
+    App\Controller\PersonalOidcController:
+        arguments:
+            $publicBaseUrl: '%env(default:personal_oidc_base_url_empty:PERSONAL_OIDC_BASE_URL)%'
