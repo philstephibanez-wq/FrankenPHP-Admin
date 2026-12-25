@@ -36,6 +36,11 @@ services:
             $fromName: '%env(MAILER_FROM_NAME)%'
 
 
+    App\Controller\AdministratorLoginController:
+        arguments:
+            $googleClientId: '%env(default:identity_provider_empty:GOOGLE_OIDC_CLIENT_ID)%'
+            $googleClientSecret: '%env(default:identity_provider_empty:GOOGLE_OIDC_CLIENT_SECRET)%'
+
     App\Identity\Provider\GoogleOidcProvider:
         arguments:
             $clientId: '%env(default:identity_provider_empty:GOOGLE_OIDC_CLIENT_ID)%'
