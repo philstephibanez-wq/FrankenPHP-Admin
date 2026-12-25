@@ -43,6 +43,9 @@ jobs:
       - name: Verify read-only runtime instance observers
         run: php tests/Integration/runtime_instance_observers.php
 
+      - name: Verify transactional mailing contract
+        run: php tests/Integration/mailing_contract.php
+
   windows-runtime-observer:
     name: Windows PHP runtime observer contract
     runs-on: windows-latest
