@@ -182,7 +182,7 @@ final readonly class OidcProviderAdapter implements ExternalIdentityProviderInte
             throw new RuntimeException('JWKS OIDC invalide.');
         }
 
-        $matchingKey = null;
+        $matchingKeys = [];
         foreach ($keys as $key) {
             if (
                 is_array($key)
@@ -190,18 +190,22 @@ final readonly class OidcProviderAdapter implements ExternalIdentityProviderInte
                 && ($key['kty'] ?? null) === 'RSA'
                 && (!isset($key['use']) || $key['use'] === 'sig')
                 && (!isset($key['alg']) || $key['alg'] === 'RS256')
+                && (!isset($key['key_ops']) || (is_array($key['key_ops']) && in_array('verify', $key['key_ops'], true)))
             ) {
-                $matchingKey = $key;
-                break;
+                $matchingKeys[] = $key;
             }
         }
 
-        if ($matchingKey === null) {
-            throw new RuntimeException('Aucune clé RSA de signature ne correspond au kid de l’ID Token.');
+        if (count($matchingKeys) !== 1) {
+            throw new RuntimeException('La clé RSA de signature correspondant au kid est absente ou ambiguë.');
         }
 
-        $publicKey = $this->rsaJwkToPem($matchingKey);
+        $publicKey = $this->rsaJwkToPem($matchingKeys[0]);
         $signature = $this->base64UrlDecode($parts[2]);
+        if (!function_exists('openssl_verify')) {
+            throw new RuntimeException('L’extension PHP OpenSSL est obligatoire pour valider les ID Tokens.');
+        }
+
         $verified = openssl_verify(
             $parts[0] . '.' . $parts[1],
             $signature,
@@ -217,11 +221,12 @@ final readonly class OidcProviderAdapter implements ExternalIdentityProviderInte
         $skew = $this->configuration->clockSkewSeconds;
         $issuer = $metadata['issuer'];
         $audience = $claims['aud'] ?? null;
+        $audiences = is_string($audience) ? [$audience] : $audience;
 
         if (
             ($claims['iss'] ?? null) !== $issuer
-            || !is_array($audience)
-            || !in_array($this->configuration->clientId, $audience, true)
+            || !is_array($audiences)
+            || !in_array($this->configuration->clientId, $audiences, true)
             || !is_string($claims['sub'] ?? null)
             || !is_int($claims['exp'] ?? null)
             || !is_int($claims['iat'] ?? null)
@@ -233,8 +238,11 @@ final readonly class OidcProviderAdapter implements ExternalIdentityProviderInte
             throw new RuntimeException('Claims obligatoires de l’ID Token OIDC invalides.');
         }
 
-        if (count($audience) > 1 && ($claims['azp'] ?? null) !== $this->configuration->clientId) {
-            throw new RuntimeException('Claim azp absent ou invalide pour un ID Token multi-audience.');
+        if (
+            (count($audiences) > 1 && ($claims['azp'] ?? null) !== $this->configuration->clientId)
+            || (isset($claims['azp']) && $claims['azp'] !== $this->configuration->clientId)
+        ) {
+            throw new RuntimeException('Claim azp absent ou invalide pour cet ID Token.');
         }
 
         if (isset($claims['nbf']) && (!is_int($claims['nbf']) || $claims['nbf'] > ($now + $skew))) {
@@ -300,8 +308,12 @@ final readonly class OidcProviderAdapter implements ExternalIdentityProviderInte
 
     private function rsaJwkToPem(array $jwk): string
     {
-        $modulus = $this->base64UrlDecode((string) ($jwk['n'] ?? ''));
-        $exponent = $this->base64UrlDecode((string) ($jwk['e'] ?? ''));
+        if (!is_string($jwk['n'] ?? null) || !is_string($jwk['e'] ?? null)) {
+            throw new RuntimeException('Paramètres de clé RSA OIDC absents.');
+        }
+
+        $modulus = $this->base64UrlDecode($jwk['n']);
+        $exponent = $this->base64UrlDecode($jwk['e']);
 
         if (strlen($modulus) < 256 || strlen($modulus) > 1024 || $exponent === '') {
             throw new RuntimeException('Paramètres de clé RSA OIDC invalides.');
