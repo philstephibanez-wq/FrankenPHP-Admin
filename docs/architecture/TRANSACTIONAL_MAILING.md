@@ -87,7 +87,7 @@ La durée de validité est de 30 minutes. La consultation du lien en GET n'effec
 
 Le module est volontairement indépendant du modèle de compte, qui n'est pas encore implémenté dans le dépôt. L'appelant doit fournir l'identifiant interne immuable du compte et vérifier `isVerified()` avant de considérer l'adresse comme validée. Ce module ne crée aucun compte, ne donne aucun rôle et n'ouvre aucune session.
 
-Le lien de vérification est placé dans le message Messenger en attente. L'accès à la base de transport, y compris au transport `failed`, doit donc être réservé au processus d'exploitation. Les messages expirés contenant des liens de vérification doivent être supprimés des transports de rétention.
+Le lien de vérification est placé dans le message Messenger en attente. L'accès à la base de transport, y compris au transport `failed`, doit donc être réservé au processus d'exploitation. Les messages expirés contenant des liens de vérification doivent être supprimés des transports de rétention. Les réponses HTTP du parcours de vérification sont privées, non cacheables et interdisent le référent ; l'exploitant doit également configurer les journaux d'accès du proxy/serveur pour masquer le segment `/email/verify/<token>`.
 
 ## Notifications
 
