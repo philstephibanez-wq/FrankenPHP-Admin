@@ -28,7 +28,7 @@ Its envelope is versioned independently from the Site document schema:
 - State for removed Site IDs is discarded.
 - Protected Sites cannot be put into maintenance.
 
-The registry exposes atomic `saveDocument()`, `deleteDocument()` and `replaceDocuments()` operations. Single-document create/update does not replace unrelated Sites; delete also removes the deleted Site's desired maintenance state. Protected Sites cannot be deleted, put into maintenance, or demoted by clearing their protection flag.\n\nThe registry uses shared/exclusive file locks, strict JSON decoding, domain validation, complete writes to a private temporary file, flush/fsync where available, and atomic replacement. A missing registry is treated as an empty V3 registry; malformed or unsupported data fails closed.
+The registry exposes atomic `saveDocument()`, `deleteDocument()` and `replaceDocuments()` operations. Single-document create/update does not replace unrelated Sites; delete also removes the deleted Site's desired maintenance state. Protected Sites cannot be deleted, put into maintenance, or demoted by clearing their protection flag. These invariants apply to single-document operations and bulk collection replacement.\n\nThe registry uses shared/exclusive file locks, strict JSON decoding, domain validation, complete writes to a private temporary file, flush/fsync where available, and atomic replacement. A missing registry is treated as an empty V3 registry; malformed or unsupported data fails closed.
 
 ## Separation from the legacy registry
 
