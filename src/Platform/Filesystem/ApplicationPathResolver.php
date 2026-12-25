@@ -18,38 +18,42 @@ final readonly class ApplicationPathResolver
     public function resolve(string $path): string
     {
         $path = trim($path);
-
-        if ($path === '' || str_contains($path, "\0")) {
+        if ($path === '' || str_contains($path, chr(0))) {
             throw new InvalidArgumentException('Chemin applicatif vide ou invalide.');
         }
 
-        if (preg_match('~^(?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)~', $path) === 1) {
+        $length = strlen($path);
+        $isUnixAbsolute = str_starts_with($path, '/');
+        $isWindowsDriveAbsolute = $length >= 3
+            && ctype_alpha($path[0])
+            && $path[1] === ':'
+            && ($path[2] === '/' || $path[2] === chr(92));
+        $isUncAbsolute = $length >= 2
+            && $path[0] === chr(92)
+            && $path[1] === chr(92);
+
+        if ($isUnixAbsolute || $isWindowsDriveAbsolute || $isUncAbsolute) {
             return $path;
         }
 
-        if (preg_match('~^[A-Za-z]:|^\\\\~', $path) === 1) {
+        $isDriveRelative = $length >= 2 && ctype_alpha($path[0]) && $path[1] === ':';
+        $isRootRelativeWindows = $path[0] === chr(92);
+        if ($isDriveRelative || $isRootRelativeWindows) {
             throw new InvalidArgumentException('Chemin relatif Windows ambigu.');
         }
 
-        $segments = preg_split('~[\\\\/]~', $path);
-
-        if ($segments === false) {
-            throw new InvalidArgumentException('Chemin applicatif invalide.');
-        }
-
+        $segments = explode('/', str_replace(chr(92), '/', $path));
         $normalized = [];
 
         foreach ($segments as $segment) {
             if ($segment === '' || $segment === '.') {
                 continue;
             }
-
             if ($segment === '..') {
                 throw new InvalidArgumentException(
                     'Un chemin relatif ne peut pas sortir du répertoire applicatif.'
                 );
             }
-
             $normalized[] = $segment;
         }
 
