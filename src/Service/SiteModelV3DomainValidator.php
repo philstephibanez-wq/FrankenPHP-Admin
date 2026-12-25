@@ -39,6 +39,7 @@ final class SiteModelV3DomainValidator
         $runtimeIds = $this->collectIds($runtimeTargets, 'runtime_targets', $errors);
 
         $this->validateHostBindings($virtualHosts, $errors);
+        $this->validateDocumentRoots($virtualHosts, $errors);
         $this->validateRuntimeReferences($runtimeTargets, $errors);
         $this->validateVirtualHostTargets($virtualHosts, $runtimeIds, $errors);
         $this->validateMaintenance($document->maintenance ?? null, $errors);
@@ -122,6 +123,29 @@ final class SiteModelV3DomainValidator
                 }
 
                 $bindings[$key] = true;
+            }
+        }
+    }
+
+    /**
+     * @param list<stdClass> $virtualHosts
+     * @param list<string> $errors
+     */
+    private function validateDocumentRoots(array $virtualHosts, array &$errors): void
+    {
+        foreach ($virtualHosts as $index => $virtualHost) {
+            $path = $virtualHost->document_root ?? null;
+            if (!is_string($path) || trim($path) === '' || str_contains($path, chr(0))) {
+                $errors[] = sprintf('virtual_hosts[%d].document_root: chemin absent ou invalide.', $index);
+                continue;
+            }
+
+            $normalized = str_replace('\\\\', '/', trim($path));
+            $absolute = str_starts_with($normalized, '/')
+                || preg_match('/\\A[A-Za-z]:\\//', $normalized) === 1;
+            if (!$absolute || preg_match('~(?:^|/)\\.\\.(?:/|$)~', $normalized) === 1
+                || strpbrk($normalized, "\";{}\\r\\n") !== false) {
+                $errors[] = sprintf('virtual_hosts[%d].document_root: chemin absolu natif requis, sans traversal ni syntaxe Caddy.', $index);
             }
         }
     }
