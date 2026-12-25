@@ -172,7 +172,7 @@ final class SiteConfigurationBuilder
 
     /**
      * @param list<stdClass> $siteDocuments
-     * @param array<string, string> $runtimeUpstreams Runtime target ID => TCP upstream host:port.
+     * @param array<string, string> $runtimeUpstreams Site ID + ':' + Runtime Target ID => TCP upstream host:port.
      * @param array<string, bool> $maintenanceStates Site ID => desired maintenance state.
      */
     public function buildSiteModelV3(
@@ -261,7 +261,7 @@ final class SiteConfigurationBuilder
                 }
 
                 $runtimeId = $target->id;
-                $upstream = $runtimeUpstreams[$runtimeId] ?? null;
+                $upstream = $runtimeUpstreams[$siteId . ':' . $runtimeId] ?? $runtimeUpstreams[$runtimeId] ?? null;
                 if (!is_string($upstream)) {
                     throw new RuntimeException(sprintf('Aucun upstream résolu pour le Runtime Target "%s".', $runtimeId));
                 }
