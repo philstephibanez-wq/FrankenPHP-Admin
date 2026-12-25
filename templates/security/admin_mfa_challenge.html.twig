@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Vérification MFA · FrankenPHP Admin{% endblock %}
+
+{% block body %}
+<main class="container">
+    <h1>Vérification en deux étapes</h1>
+    <p>Saisissez le code de votre application TOTP ou un code de récupération à usage unique.</p>
+    {% if error %}
+        <p role="alert">{{ error }}</p>
+    {% endif %}
+    <form method="post" action="{{ path('admin_mfa_challenge_submit') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <label for="code">Code</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required>
+        <button type="submit">Valider</button>
+    </form>
+</main>
+{% endblock %}

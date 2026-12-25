@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Enrôlement MFA · FrankenPHP Admin{% endblock %}
+
+{% block body %}
+<main class="container">
+    <h1>Activer la double authentification</h1>
+    <p>Ajoutez ce compte à une application TOTP compatible RFC 6238, puis validez le code généré.</p>
+    <p><strong>Clé secrète (à conserver confidentiellement) :</strong></p>
+    <code>{{ secret }}</code>
+    <p><strong>URI otpauth :</strong></p>
+    <code>{{ otpauth_uri }}</code>
+    <form method="post" action="{{ path('admin_mfa_enroll_confirm') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <label for="code">Code à six chiffres</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required>
+        <button type="submit">Confirmer l’activation</button>
+    </form>
+</main>
+{% endblock %}

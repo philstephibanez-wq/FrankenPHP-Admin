@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion administrateur · FrankenPHP Admin{% endblock %}
+
+{% block body %}
+<main class="container">
+    <h1>Connexion administrateur</h1>
+    <p>Accès réservé aux comptes administrateurs préalablement autorisés.</p>
+    {% if error is defined and error %}
+        <p role="alert">{{ error }}</p>
+    {% endif %}
+    <p><a href="{{ path('_oidc_login_start_main') }}">Se connecter avec Google</a></p>
+</main>
+{% endblock %}
