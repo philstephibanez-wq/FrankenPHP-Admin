@@ -35,7 +35,7 @@ final class SiteModelV3DomainValidator
         $virtualHosts = $this->objects($document->virtual_hosts ?? null);
         $runtimeTargets = $this->objects($document->runtime_targets ?? null);
 
-        $virtualHostIds = $this->collectIds($virtualHosts, 'virtual_hosts', $errors);
+        $this->collectIds($virtualHosts, 'virtual_hosts', $errors);
         $runtimeIds = $this->collectIds($runtimeTargets, 'runtime_targets', $errors);
 
         $this->validateHostBindings($virtualHosts, $errors);
@@ -194,10 +194,10 @@ final class SiteModelV3DomainValidator
         }
 
         if ($adapter === 'http') {
-            if (!$maintenance->endpoint instanceof stdClass) {
+            if (!(($maintenance->endpoint ?? null) instanceof stdClass)) {
                 $errors[] = 'maintenance.endpoint: requis pour l’adaptateur http.';
             }
-            if (!$maintenance->authentication instanceof stdClass) {
+            if (!(($maintenance->authentication ?? null) instanceof stdClass)) {
                 $errors[] = 'maintenance.authentication: requis pour l’adaptateur http.';
             }
         } elseif (property_exists($maintenance, 'endpoint')) {
