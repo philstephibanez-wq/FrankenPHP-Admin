@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Runtime\Registry;
 
 use App\Runtime\Distribution\RuntimeInspection;
+use App\Runtime\Distribution\DistributionVerificationState;
 use DateTimeImmutable;
 use JsonException;
 use RuntimeException;
@@ -52,6 +53,10 @@ final readonly class RuntimeRegistryService
      */
     public function register(RuntimeInspection $inspection, string $candidateId): array
     {
+        if ($inspection->verification !== DistributionVerificationState::ATTESTATION_VERIFIED) {
+            throw new RuntimeException('Enregistrement refusé : le runtime doit provenir d’un artefact attesté.');
+        }
+
         if (trim($candidateId) === '') {
             throw new RuntimeException('L’identifiant du candidat de distribution est obligatoire.');
         }
