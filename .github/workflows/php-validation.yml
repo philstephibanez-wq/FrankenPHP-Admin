@@ -84,3 +84,22 @@ jobs:
 
       - name: Verify mailing persistence, verification and templates
         run: php tests/Integration/mailing_database.php
+
+  turnstile-integration:
+    name: Cloudflare Turnstile verification contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+
+      - name: Install locked dependencies
+        run: composer install --no-interaction --prefer-dist --no-scripts
+
+      - name: Verify Turnstile server-side contract
+        run: php tests/Integration/turnstile_contract.php
