@@ -33,3 +33,6 @@ jobs:
 
       - name: Verify standalone runtime demonstration
         run: php tests/Integration/demo_runtime_page.php
+
+      - name: Verify Runtime Target resolution contract
+        run: php tests/Integration/runtime_target_resolution.php
