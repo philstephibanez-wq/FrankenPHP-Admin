@@ -69,6 +69,15 @@ final class GitHubAttestationVerifierTest extends TestCase
         $verifier->verify($this->distribution());
     }
 
+    public function testOldGitHubCliIsRejectedBeforeAttestationVerification(): void
+    {
+        $verifier = $this->verifier(new ProcessResult(0, 'verification should not run', ''), '2.101.0');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('GitHub CLI >= 2.102.0 est requis');
+        $verifier->verify($this->distribution());
+    }
+
     public function testNonZeroGitHubCliExitIsRejected(): void
     {
         $verifier = $this->verifier(new ProcessResult(1, '', 'verification failed'));
@@ -78,11 +87,13 @@ final class GitHubAttestationVerifierTest extends TestCase
         $verifier->verify($this->distribution());
     }
 
-    private function verifier(ProcessResult $result): GitHubAttestationVerifier
+    private function verifier(ProcessResult $result, string $ghVersion = '2.102.0'): GitHubAttestationVerifier
     {
-        $executor = new class($result) implements ProcessExecutorInterface {
-            public function __construct(private readonly ProcessResult $result)
-            {
+        $executor = new class($result, $ghVersion) implements ProcessExecutorInterface {
+            public function __construct(
+                private readonly ProcessResult $result,
+                private readonly string $ghVersion,
+            ) {
             }
 
             public function run(
@@ -91,6 +102,10 @@ final class GitHubAttestationVerifierTest extends TestCase
                 array $environment = [],
                 ?float $timeout = 30.0,
             ): ProcessResult {
+                if (($command[1] ?? null) === '--version') {
+                    return new ProcessResult(0, 'gh version ' . $this->ghVersion . ' (2026-10-01)', '');
+                }
+
                 self::assertContains('--repo', $command);
                 self::assertContains('--signer-workflow', $command);
                 self::assertContains('php/frankenphp/.github/workflows/static.yaml', $command);
