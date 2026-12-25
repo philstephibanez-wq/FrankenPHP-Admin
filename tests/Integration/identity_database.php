@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Command\ProvisionAdministratorCommand;
 use App\Command\SetupIdentityCommand;
 use App\Identity\IdentityAccountStatus;
 use App\Identity\IdentityAccountType;
 use App\Identity\Provider\ExternalIdentity;
+use App\Security\SecurityAuditLogger;
 use App\Service\IdentityAccountStore;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
