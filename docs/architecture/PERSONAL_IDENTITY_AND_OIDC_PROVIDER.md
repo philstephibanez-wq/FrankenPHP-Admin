@@ -195,3 +195,19 @@ L'enregistrement et la modification d'un client sont des opérations administrat
 Ce contrat ne déclare aucun endpoint OIDC opérationnel. Il n'autorise pas l'exposition publique d'un fournisseur d'identité avant implémentation et validation des critères ci-dessus.
 
 Il ne modifie pas EZStudio. Toute intégration d'EZStudio devra être enregistrée comme client OIDC explicite, avec redirect URI exacte, scopes minimaux et consentement approprié.
+
+
+## Parcours de connexion personnelle — premier raccordement applicatif
+
+Le premier parcours applicatif fédéré repose sur Google OIDC. Les identifiants sont fournis exclusivement par l'environnement :
+
+- \`GOOGLE_OIDC_CLIENT_ID\`
+- \`GOOGLE_OIDC_CLIENT_SECRET\`
+
+Si les deux variables sont absentes, le fournisseur reste désactivé. Si une seule est renseignée, la configuration est considérée comme invalide. Aucun secret n'est stocké dans le dépôt.
+
+Le registre des fournisseurs est extensible et indexé par identifiant stable. Le service \`PersonalOidcLoginService\` orchestre le démarrage et le callback : il consomme la transaction state à usage unique, délègue la validation OIDC/PKCE au fournisseur, puis recherche le compte par le couple fournisseur + sujet.
+
+La connexion personnelle est refusée si le compte n'existe pas, n'est pas de type \`PERSONAL\` ou n'est pas à l'état \`ACTIVE\`. Aucun compte n'est créé, aucune liaison n'est ajoutée et aucune fusion par e-mail n'est réalisée au login.
+
+Le service ne crée pas lui-même de session authentifiée. Le futur contrôleur devra renouveler l'identifiant de session (\`migrate(true)\`) après validation, puis ne stocker que l'identifiant interne du compte et les attributs de session strictement nécessaires. Ce raccordement HTTP reste subordonné à la mise en place de la politique globale d'authentification et d'autorisation de l'administration ; aucun dashboard ni CRUD n'est ouvert par cet incrément.
