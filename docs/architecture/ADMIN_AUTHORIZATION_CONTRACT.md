@@ -160,7 +160,8 @@ Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTT
 - [ ] Révocation administrative de sessions et invalidation globale après suspension.
 - [ ] Rôles et permissions fines, voters et contrôles au niveau des services.
 - [ ] Audit de toutes les opérations privilégiées et propagation de l'initiateur dans Messenger.
-- [x] Validation CI du HEAD `a5d1634` — run [51865689826](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51865689826), 4/4 jobs réussis.
+- [x] Validation CI du socle Identity Core au commit `754718b` — run [51866689579](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51866689579), 4/4 jobs réussis.
+- [ ] Validation CI des routes de connexion canoniques `/login` et des redirections de compatibilité.
 - [ ] Validation HTTPS, cookies et proxy de production.
 - [ ] Réouverture contrôlée du dashboard puis du CRUD Site V3.
 
