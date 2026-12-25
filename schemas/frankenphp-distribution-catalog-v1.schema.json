@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frankenphp-admin.example/schemas/frankenphp-distribution-catalog-v1.schema.json",
+  "title": "FrankenPHP Distribution Catalog V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "platform",
+    "candidates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "architecture"
+      ],
+      "properties": {
+        "os": {
+          "enum": [
+            "linux",
+            "windows",
+            "macos"
+          ]
+        },
+        "architecture": {
+          "enum": [
+            "x86_64",
+            "arm64",
+            "x86",
+            "arm"
+          ]
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/candidate"
+      }
+    }
+  },
+  "$defs": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$"
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "form",
+        "frankenphp_version",
+        "php_version",
+        "platform",
+        "source",
+        "capabilities",
+        "verification"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "form": {
+          "enum": [
+            "native_binary",
+            "container_image",
+            "custom_build"
+          ]
+        },
+        "frankenphp_version": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/version"
+            },
+            {
+              "const": "unknown"
+            }
+          ]
+        },
+        "php_version": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/version"
+            },
+            {
+              "const": "unknown"
+            }
+          ]
+        },
+        "platform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "os",
+            "architecture"
+          ],
+          "properties": {
+            "os": {
+              "enum": [
+                "linux",
+                "windows",
+                "macos"
+              ]
+            },
+            "architecture": {
+              "enum": [
+                "x86_64",
+                "arm64",
+                "x86",
+                "arm"
+              ]
+            }
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "publisher",
+            "uri",
+            "reference"
+          ],
+          "properties": {
+            "provider": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "publisher": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "uri": {
+              "type": "string",
+              "format": "uri"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "asset_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "image_digest": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "source_revision": {
+              "type": "string",
+              "minLength": 7,
+              "maxLength": 64
+            }
+          }
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "discover",
+            "acquire",
+            "verify",
+            "install"
+          ],
+          "properties": {
+            "discover": {
+              "const": true
+            },
+            "acquire": {
+              "type": "boolean"
+            },
+            "verify": {
+              "type": "boolean"
+            },
+            "install": {
+              "type": "boolean"
+            }
+          }
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "digest"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "unverified",
+                "checksum_verified",
+                "attestation_verified",
+                "signature_verified",
+                "failed"
+              ]
+            },
+            "digest": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "evidence_uri": {
+              "type": "string",
+              "format": "uri"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    }
+  }
+}
