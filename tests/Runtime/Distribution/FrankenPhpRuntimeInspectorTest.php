@@ -164,9 +164,14 @@ final class FrankenPhpRuntimeInspectorTest extends TestCase
                 array $environment = [],
                 ?float $timeout = 30.0,
             ): ProcessResult {
-                self::assertNotEmpty($this->results);
+                if ($this->results === []) {
+                    throw new RuntimeException('Unexpected process invocation during runtime inspection.');
+                }
+
                 $result = array_shift($this->results);
-                self::assertInstanceOf(ProcessResult::class, $result);
+                if (!$result instanceof ProcessResult) {
+                    throw new RuntimeException('The process fixture must return a ProcessResult.');
+                }
 
                 return $result;
             }

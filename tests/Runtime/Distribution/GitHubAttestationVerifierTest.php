@@ -106,12 +106,22 @@ final class GitHubAttestationVerifierTest extends TestCase
                     return new ProcessResult(0, 'gh version ' . $this->ghVersion . ' (2026-10-01)', '');
                 }
 
-                self::assertContains('--repo', $command);
-                self::assertContains('--signer-workflow', $command);
-                self::assertContains('php/frankenphp/.github/workflows/static.yaml', $command);
-                self::assertContains('php/frankenphp', $command);
-                self::assertContains('--predicate-type', $command);
-                self::assertContains('https://slsa.dev/provenance/v1', $command);
+                $requiredArguments = [
+                    '--repo',
+                    '--signer-workflow',
+                    'php/frankenphp/.github/workflows/static.yaml',
+                    'php/frankenphp',
+                    '--predicate-type',
+                    'https://slsa.dev/provenance/v1',
+                ];
+                foreach ($requiredArguments as $requiredArgument) {
+                    if (!in_array($requiredArgument, $command, true)) {
+                        throw new RuntimeException(sprintf(
+                            'Unexpected GitHub CLI command: missing "%s".',
+                            $requiredArgument
+                        ));
+                    }
+                }
 
                 return $this->result;
             }

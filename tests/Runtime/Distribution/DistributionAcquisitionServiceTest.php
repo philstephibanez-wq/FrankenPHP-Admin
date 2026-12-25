@@ -78,10 +78,11 @@ final class DistributionAcquisitionServiceTest extends TestCase
             self::assertStringContainsString('Échec du contrôle SHA-256', $exception->getMessage());
         }
 
-        self::assertSame([], array_merge(
-            glob($this->stagingDirectory . DIRECTORY_SEPARATOR . '*') ?: [],
-            glob($this->stagingDirectory . DIRECTORY_SEPARATOR . '.*') ?: [],
+        $remainingEntries = array_values(array_filter(
+            scandir($this->stagingDirectory) ?: [],
+            static fn (string $entry): bool => !in_array($entry, ['.', '..'], true),
         ));
+        self::assertSame([], $remainingEntries);
     }
 
     public function testCandidateWithoutOfficialDigestIsRejectedBeforeNetworkRequest(): void

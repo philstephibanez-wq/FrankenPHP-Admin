@@ -61,12 +61,13 @@ final class RuntimeRegistryServiceTest extends TestCase
 
     public function testRefusesExecutableChangedAfterInspection(): void
     {
+        $inspection = $this->inspection();
         file_put_contents($this->executablePath, 'tampered-executable');
         $registry = new RuntimeRegistryService($this->registryPath);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('a changé depuis son inspection');
-        $registry->register($this->inspection(), 'candidate-1');
+        $registry->register($inspection, 'candidate-1');
     }
 
     public function testRefusesInvalidRegistryInsteadOfOverwritingIt(): void

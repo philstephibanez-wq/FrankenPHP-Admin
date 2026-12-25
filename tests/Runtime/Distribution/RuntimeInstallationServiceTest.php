@@ -150,7 +150,7 @@ final class RuntimeInstallationServiceTest extends TestCase
             phpSapi: 'cli',
             operatingSystem: OperatingSystem::LINUX,
             architecture: Architecture::X86_64,
-            extensions: ['pdo_sqlite', 'intl'],
+            extensions: ['core', 'intl', 'pdo', 'pdo_sqlite'],
             artifactDigest: 'sha256:' . hash('sha256', 'attested-native-runtime'),
             executableDigest: 'sha256:' . hash_file('sha256', $this->sourcePath),
             executablePath: $this->sourcePath,
