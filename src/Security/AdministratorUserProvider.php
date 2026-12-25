@@ -12,7 +12,10 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 final readonly class AdministratorUserProvider implements AttributesBasedUserProviderInterface
 {
-    public function __construct(private IdentityAccountStore $accounts)
+    public function __construct(
+        private IdentityAccountStore $accounts,
+        private AdministratorMfaService $mfa,
+    )
     {
     }
 
