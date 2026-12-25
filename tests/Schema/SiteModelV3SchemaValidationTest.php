@@ -47,6 +47,22 @@ final class SiteModelV3SchemaValidationTest extends TestCase
         $this->assertInvalid($document);
     }
 
+    public function testRejectsLegacyMaintenanceAdapter(): void
+    {
+        $document = $this->fixture();
+        $document->maintenance = (object) ['scope' => 'site', 'adapter' => 'none'];
+
+        $this->assertInvalid($document);
+    }
+
+    public function testRejectsNonStandardMaintenanceEndpoint(): void
+    {
+        $document = $this->fixture();
+        $document->maintenance->endpoint = '/maintenance';
+
+        $this->assertInvalid($document);
+    }
+
     public function testRejectsWrongSchemaVersion(): void
     {
         $document = $this->fixture();
