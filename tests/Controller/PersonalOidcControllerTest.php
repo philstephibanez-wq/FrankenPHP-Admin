@@ -21,7 +21,7 @@ final class PersonalOidcControllerTest extends TestCase
 {
     public function testCallbackRejectsMissingStateAndCodeWithoutCreatingSessionIdentity(): void
     {
-        $controller = new PersonalOidcController();
+        $controller = new PersonalOidcController('https://identity.example.test');
         $request = Request::create('/identity/personal/google/callback');
         $request->setSession(new Session(new MockArraySessionStorage()));
 
@@ -34,7 +34,7 @@ final class PersonalOidcControllerTest extends TestCase
 
     public function testStartRejectsAnUntrustedHttpOrigin(): void
     {
-        $controller = new PersonalOidcController();
+        $controller = new PersonalOidcController('https://identity.example.test');
         $router = $this->createMock(UrlGeneratorInterface::class);
 
         $response = $controller->start(
