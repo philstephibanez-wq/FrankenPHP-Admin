@@ -8,21 +8,25 @@ Ce document distingue explicitement l'identité personnelle, l'identité d'admin
 
 ## 1. Objectif
 
-FrankenPHP Admin doit pouvoir fournir une identité OpenID Connect personnelle à des applications clientes autorisées. Une personne doit pouvoir utiliser son identité auprès de plusieurs services sans créer un compte distinct dans chacun d'eux, dans les limites des consentements et autorisations accordés.
+FrankenPHP Admin possède son propre système d'identité (Identity Core) et agit comme fournisseur OpenID Connect (OpenID Provider / OP). Les utilisateurs peuvent s'authentifier auprès de FrankenPHP Admin par une méthode native ou par fédération avec des fournisseurs externes tels que Google, GitHub, Meta/Facebook, Microsoft et Apple.
 
-Cette fonction est distincte de la connexion Google utilisée pour authentifier les administrateurs de FrankenPHP Admin.
+Après authentification, FrankenPHP Admin émet ses propres sessions et jetons OpenID Connect aux applications clientes enregistrées et autorisées. Les applications clientes font confiance à FrankenPHP Admin et à son issuer, pas directement aux fournisseurs externes.
 
-## 2. Trois rôles d'identité distincts
+Google, GitHub, Meta et les autres fournisseurs externes sont des méthodes d'authentification amont. Ils ne remplacent pas l'Identity Core propriétaire et ne sont pas l'issuer des applications clientes.
 
-| Rôle | Fonction | Droits implicites |
-|---|---|---|
-| Fournisseur externe (Google OIDC, par exemple) | Authentifier un utilisateur auprès de FrankenPHP Admin | Aucun droit FrankenPHP Admin |
-| Identité personnelle | Représenter une personne auprès des clients OIDC autorisés | Aucun droit d'administration |
-| Identité administrateur | Administrer FrankenPHP Admin et ses ressources | Droits explicites selon rôles et permissions |
+Les protocoles restent distincts : Google, Microsoft et Apple sont intégrés via OIDC ; GitHub et Meta via OAuth 2.0 et leurs API officielles d'identité. Le contrat d'extension est décrit dans [FEDERATED_LOGIN_PROVIDERS.md](FEDERATED_LOGIN_PROVIDERS.md).
 
-Une identité personnelle ne devient jamais administrateur par simple liaison d'adresse e-mail, par authentification Google ou par inscription auprès d'un client.
+## 2. Architecture et responsabilités
 
-L'identité administrateur et l'identité personnelle doivent être séparées logiquement et dans les politiques d'autorisation. Leur éventuel rattachement à une même personne physique ne crée aucune élévation de privilèges.
+| Composant | Responsabilité |
+|---|---|
+| Méthode native | Authentification gérée par FrankenPHP Admin |
+| Adaptateurs fédérés | Google/Microsoft/Apple OIDC ; GitHub/Meta OAuth 2.0 |
+| Identity Core | Comptes canoniques, méthodes liées, sessions, MFA, rôles, consentements, audit et révocation |
+| OpenID Provider FrankenPHP Admin | Émission des jetons OIDC pour les clients enregistrés |
+| Client Registry | Clients, redirect URI, scopes, secrets et consentements |
+
+Une authentification externe ne confère aucun privilège administrateur. Les jetons des fournisseurs externes ne sont jamais réutilisés comme jetons d'accès des applications clientes.
 
 ## 3. Identity Core
 
