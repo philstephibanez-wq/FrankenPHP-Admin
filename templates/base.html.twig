@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}FrankenPHP Admin{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
     <style>
         :root {
@@ -25,7 +26,7 @@
         a { color: inherit; text-decoration: none; }
         .shell { display: flex; min-height: 100vh; }
         .sidebar { width: 245px; flex: 0 0 245px; background: var(--sidebar); border-right: 1px solid var(--border); padding: 26px 16px; }
-        .brand { font-size: 19px; font-weight: 750; padding: 0 12px 30px; }
+        .brand { display: block; padding: 0 8px 30px; line-height: 0; }\n        .brand img { display: block; width: 100%; max-width: 188px; height: auto; }
         .brand span { color: var(--blue); }
         .nav-label { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; padding: 16px 12px 8px; text-transform: uppercase; }
         .nav a { display: block; padding: 11px 12px; margin: 3px 0; border-radius: 7px; color: #b7c3d2; }
@@ -128,7 +129,7 @@
 <body>
 <div class="shell">
     <aside class="sidebar">
-        <div class="brand">Franken<span>PHP</span> Admin</div>
+        <a class="brand" href="#overview" aria-label="FrankenPHP Admin, accueil"><img src="{{ asset('images/frankenphp-admin-logo.svg') }}" alt="FrankenPHP Admin" width="188" height="48"></a>
         <div class="nav-label">Administration</div>
         <nav class="nav">
             <a class="active" href="#overview">▦ &nbsp; Vue d'ensemble</a>
