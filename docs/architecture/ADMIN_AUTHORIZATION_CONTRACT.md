@@ -156,12 +156,13 @@ Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTT
 - [x] Journal d'audit DBAL pour le cycle de vie MFA.
 - [x] Tests PHPUnit unitaires du principal, du TOTP, de l'anti-rejeu et du rate limiting ajoutés.
 - [ ] Génération QR code d'enrôlement.
-- [ ] Tests HTTP Symfony de bout en bout et vérification du cookie/session. Un premier harness Kernel HTTP est ajouté (`tests/Integration/admin_http_security.php`) pour vérifier les routes publiques, les alias `/login`, les refus anonymes sur dashboard/MFA/logout et la méthode POST de déconnexion ; validation CI encore en attente. Il ne couvre pas encore l'échange OIDC simulé ni l'élévation MFA.
+- [ ] Tests HTTP Symfony de bout en bout et vérification du cookie/session. Le premier harness Kernel HTTP (`tests/Integration/admin_http_security.php`) vérifie les routes publiques, les alias `/login`, les refus anonymes sur dashboard/MFA/logout et la méthode POST de déconnexion. Il passe dans le run [51869706916](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51869706916), 4/4 jobs réussis. Il ne couvre pas encore l'échange OIDC simulé ni l'élévation MFA.
 - [ ] Révocation administrative de sessions et invalidation globale après suspension.
 - [ ] Rôles et permissions fines, voters et contrôles au niveau des services.
 - [ ] Audit de toutes les opérations privilégiées et propagation de l'initiateur dans Messenger.
 - [x] Validation CI du socle Identity Core au commit `754718b` — run [51866689579](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51866689579), 4/4 jobs réussis.
 - [x] Validation CI des routes de connexion canoniques `/login` et des redirections de compatibilité au commit `9c02c86` — run [51867134166](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51867134166), 4/4 jobs réussis.
+- [x] Validation CI du premier harness HTTP sur le commit `6eac74f` — run [51869706916](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51869706916), 4/4 jobs réussis (dont `Verify administrator HTTP security boundaries`).
 - [ ] Validation HTTPS, cookies et proxy de production.
 - [ ] Réouverture contrôlée du dashboard puis du CRUD Site V3.
 
