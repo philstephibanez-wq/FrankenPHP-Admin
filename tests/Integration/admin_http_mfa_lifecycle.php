@@ -130,7 +130,7 @@ try {
         ));
     }
 
-    $challengeCode = $thisTotp($secret, intdiv(time(), 30) + 1);
+    $challengeCode = thisTotp($secret, intdiv(time(), 30) + 1);
     $verified = $httpRequest('POST', '/admin/mfa/challenge', [
         '_token' => $csrfToken,
         'code' => $challengeCode,
