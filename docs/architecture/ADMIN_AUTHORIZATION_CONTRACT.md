@@ -158,6 +158,9 @@ Le CRUD du registre V3 reste un service de persistance interne. Aucune route HTT
 - [ ] Génération QR code d'enrôlement.
 - [ ] Tests HTTP Symfony de bout en bout et vérification du cookie/session. Le premier harness Kernel HTTP (`tests/Integration/admin_http_security.php`) vérifie les routes publiques, les alias `/login`, les refus anonymes sur dashboard/MFA/logout et la méthode POST de déconnexion. Il passe dans le run [51869706916](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51869706916), 4/4 jobs réussis. Il ne couvre pas encore l'échange OIDC simulé ni l'élévation MFA.
 - [ ] Validation HTTP du cycle MFA administrateur : le nouveau harness `tests/Integration/admin_http_mfa_lifecycle.php` prépare un compte administrateur DBAL et un facteur TOTP, injecte une session pré-MFA déjà authentifiée (sans simuler l'échange OIDC externe), puis vérifie le challenge, le refus CSRF, la validation TOTP, la rotation de session, l'élévation et le retour au challenge après expiration. Exécution CI encore à déclencher et à valider.
+
+**Premier passage CI du harness MFA : échec identifié et corrigé.** Le run [51921275284](https://github.com/philstephibanez-wq/FrankenPHP-Admin/actions/runs/51921275284) a échoué sur un namespace incorrect de `PostAuthenticationToken` dans le test (le code applicatif MFA et le harness HTTP précédent ont passé). L'import a été corrigé selon le namespace Symfony 8.2 dans le commit `977e06323fafbe656b4ee62f0480a69eed6a9c43`. Le nouveau HEAD doit être relancé en CI ; aucune validation MFA réussie n'est encore revendiquée.
+
 - [ ] Révocation administrative de sessions et invalidation globale après suspension.
 - [ ] Rôles et permissions fines, voters et contrôles au niveau des services.
 - [ ] Audit de toutes les opérations privilégiées et propagation de l'initiateur dans Messenger.
