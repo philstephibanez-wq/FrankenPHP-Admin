@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Kernel;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
+use App\\Kernel;
+use Symfony\\Component\\HttpFoundation\\Request;
+use Symfony\\Component\\HttpFoundation\\Response;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
@@ -19,8 +19,8 @@ $environment = [
     'MAILER_FROM_NAME' => 'FrankenPHP Admin Tests',
     'MESSENGER_TRANSPORT_DSN' => 'sync://',
     'PERSONAL_OIDC_BASE_URL' => 'https://identity.example.test',
-    'GOOGLE_OIDC_CLIENT_ID' => '',
-    'GOOGLE_OIDC_CLIENT_SECRET' => '',
+    'GOOGLE_OIDC_CLIENT_ID' => 'google-oidc-test-client',
+    'GOOGLE_OIDC_CLIENT_SECRET' => 'google-oidc-test-client-secret-only-for-tests',
     'ADMIN_MFA_ENCRYPTION_KEY' => 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
 ];
 
