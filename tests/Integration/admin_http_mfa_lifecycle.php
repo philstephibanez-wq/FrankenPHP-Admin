@@ -99,6 +99,7 @@ try {
             'REMOTE_ADDR' => '127.0.0.1',
         ]);
         $request->setSession($session);
+        $request->cookies->set($session->getName(), $session->getId());
         $response = $kernel->handle($request);
         $kernel->terminate($request, $response);
 
