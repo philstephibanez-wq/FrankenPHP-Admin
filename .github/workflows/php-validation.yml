@@ -100,6 +100,9 @@ jobs:
       - name: Verify administrator HTTP security boundaries
         run: php tests/Integration/admin_http_security.php
 
+      - name: Verify administrator HTTP MFA lifecycle
+        run: php tests/Integration/admin_http_mfa_lifecycle.php
+
       - name: Boot Symfony dependency injection container
         env:
           APP_ENV: "test"
