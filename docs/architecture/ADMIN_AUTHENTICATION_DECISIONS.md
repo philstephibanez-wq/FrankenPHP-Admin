@@ -129,3 +129,39 @@ Cette séquence décrit le plan initial. Son état courant est résumé dans la 
 - absence de fournisseur SMS : fonctionnement complet du parcours TOTP.
 
 Aucune validation réelle de Google OIDC ne peut être revendiquée sans identifiants OAuth provisionnés et test de bout en bout sur un endpoint HTTPS contrôlé.
+
+## Interface de connexion multi-méthodes — 26 décembre 2026
+
+La page canonique `/login` présente désormais une sélection visuelle unifiée des méthodes d'authentification. Cette évolution de l'interface ne signifie pas que tous les mécanismes sont implémentés ni activés.
+
+### Méthodes affichées
+
+| Méthode | État dans l'interface | Périmètre / contrat |
+|---|---|---|
+| Google OIDC | Disponible si les variables OAuth sont configurées | Connexion administrateur, provisionnement fermé, puis MFA TOTP obligatoire |
+| Microsoft OIDC | À venir, non cliquable | Fournisseur fédéré prévu par l'Identity Core, issue #13 |
+| Apple OIDC | À venir, non cliquable | Fournisseur fédéré prévu par l'Identity Core, issue #13 |
+| GitHub OAuth 2.0 | À venir, non cliquable | Adaptateur OAuth 2.0 à réaliser, issue #13 |
+| Meta OAuth 2.0 | À venir, non cliquable | Adaptateur OAuth 2.0 à réaliser, issue #13 |
+| Adresse e-mail / lien sécurisé | À venir, non cliquable | Authentification native à spécifier et implémenter ; aucun parcours indépendant actif |
+| Identifiant et mot de passe | À venir, non cliquable | Authentification native à spécifier et implémenter |
+| Passkey / WebAuthn | À venir, non cliquable | Authentification native à spécifier et implémenter |
+| Code de récupération | À venir dans la sélection générale | Les codes existants sont un mécanisme de récupération MFA après Google, pas un fournisseur primaire |
+
+### Règles de sécurité
+
+- Seul Google OIDC est actuellement un parcours de connexion administrateur activable par cette page.
+- Tous les autres choix sont rendus comme éléments désactivés, sans URL de démarrage ni requête réseau.
+- La présence d'un fournisseur dans l'interface ne vaut ni implémentation, ni configuration, ni validation de sécurité.
+- Une future activation exige un adaptateur conforme à son protocole réel, des tests positifs et négatifs, un provisionnement explicite et une vérification que l'identité fédérée ne confère jamais à elle seule un rôle administrateur.
+- GitHub et Meta relèvent d'OAuth 2.0 dans le contrat Identity Core ; ils ne doivent pas être présentés comme des fournisseurs OIDC.
+- L'e-mail, le mot de passe et les passkeys restent hors du périmètre d'authentification administrateur initial tant que leur contrat et leur implémentation ne sont pas validés.
+- Quelle que soit la méthode primaire ultérieurement activée pour un administrateur, le parcours doit aboutir à une session pré-MFA puis à une validation MFA avant l'accès aux fonctions administrateur, sauf décision de sécurité formellement révisée.
+
+### Présentation
+
+La page utilise une charte sombre cohérente avec la console, une disposition responsive, des cartes de fournisseur homogènes, des icônes SVG intégrées et des états explicites « Disponible », « Inactif » et « À venir ». Les icônes sont décoratives ; l'état fonctionnel est porté par le libellé et l'élément HTML.
+
+Implémentation de l'interface : commit [5fdffc5](https://github.com/philstephibanez-wq/FrankenPHP-Admin/commit/5fdffc54f4240800d463de86955f74e8fa5fdbf9).
+
+**Validation :** le fichier a été relu sur `main` et la présence des neuf libellés de méthode ainsi que des SVG intégrés a été contrôlée via l'API GitHub. Le rendu navigateur a été observé sur l'environnement de développement le 26 décembre 2026. Les tests automatisés Twig/Symfony et les tests de flux de chaque fournisseur restent à exécuter ; aucun succès CI n'est revendiqué pour cette évolution.
