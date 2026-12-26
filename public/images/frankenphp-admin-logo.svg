@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-labelledby="title desc">
+  <title id="title">FrankenPHP Admin</title>
+  <desc id="desc">Monogramme F modulaire bleu nuit et cyan, accompagné du nom FrankenPHP Admin.</desc>
+  <defs>
+    <linearGradient id="mark" x1="20" y1="18" x2="142" y2="142" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#35D6D0"/>
+      <stop offset="1" stop-color="#2788F5"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#35D6D0"/>
+      <stop offset="1" stop-color="#2788F5"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(12 8)">
+    <rect x="4" y="4" width="136" height="136" rx="34" fill="#101D32"/>
+    <path d="M43 32h66v19H62v17h40v18H62v42H43z" fill="url(#mark)"/>
+    <path d="M104 32h13v13h-13zM104 73h13v13h-13zM25 101h13v13H25z" fill="#E8F4FF" opacity=".92"/>
+    <path d="M117 32v54" stroke="#E8F4FF" stroke-width="3" stroke-linecap="round" opacity=".28"/>
+    <circle cx="117" cy="101" r="5" fill="#35D6D0"/>
+  </g>
+  <g font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="174" y="77" fill="#101D32" font-size="43" font-weight="760" letter-spacing="-1.7">FrankenPHP</text>
+    <text x="177" y="112" fill="#2788F5" font-size="25" font-weight="650" letter-spacing="5.6">ADMIN</text>
+    <path d="M177 126h185" stroke="url(#accent)" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>
