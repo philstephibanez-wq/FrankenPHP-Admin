@@ -222,3 +222,10 @@ Initialiser les tables avec `php bin/console app:mailing:setup`, puis démarrer 
 ## Protection anti-robot
 
 Le socle Cloudflare Turnstile et son fragment Twig réutilisable sont documentés dans [CLOUDFLARE_TURNSTILE.md](docs/architecture/CLOUDFLARE_TURNSTILE.md). La validation serveur est fail-closed. Le widget n'est activé qu'après configuration des variables `TURNSTILE_*`. Les formulaires publics d'inscription et de renvoi d'e-mail restent à raccorder lorsqu'ils seront implémentés.
+
+
+## Déploiement de développement via Cloudflare Tunnel
+
+L'environnement FrankenPHP Admin exécuté dans Debian WSL est publié sur [admin-dev.logandplay.com](https://admin-dev.logandplay.com/login) au moyen du tunnel Cloudflare dédié `frankenphp-admin-dev`. Le tunnel Windows `logandplay-w11-uwamp` reste indépendant et inchangé. La configuration HTTPS de l'origine Caddy, les fichiers locaux exclus de Git, les commandes de contrôle et les limites de validation sont consignés dans [la procédure Cloudflare Tunnel pour Debian WSL](docs/DEPLOIEMENT_CLOUDFLARE_TUNNEL_WSL.md).
+
+**État au 26 décembre 2026 :** la page publique `/login` répond HTTP 200 et le certificat TLS de l'origine est validé par l'autorité locale Caddy. Le parcours Google OIDC et le challenge MFA n'ont pas encore été testés de bout en bout sur le domaine public. Cette exposition reste un environnement de développement ; elle ne vaut pas validation de sécurité de production ni autorisation d'ouvrir le CRUD Site V3.
