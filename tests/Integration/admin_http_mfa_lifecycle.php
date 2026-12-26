@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
-use Symfony\Component\Security\Core\Authentication\Token\PostAuthenticationToken;
+use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
