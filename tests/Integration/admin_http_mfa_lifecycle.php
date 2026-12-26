@@ -147,6 +147,15 @@ try {
         throw new RuntimeException('La session doit être renouvelée après validation MFA.');
     }
 
+    $storedToken = unserialize((string) $session->get('_security_main'), ['allowed_classes' => true]);
+    if (!$storedToken instanceof PostAuthenticationToken
+        || !in_array('ROLE_ADMIN', $storedToken->getRoleNames(), true)
+        || !$storedToken->getUser() instanceof AdministratorUser
+        || !$storedToken->getUser()->isMfaAuthenticated()
+    ) {
+        throw new RuntimeException('La session persistée doit contenir le principal ROLE_ADMIN après MFA.');
+    }
+
     $postMfaChallenge = $httpRequest('GET', '/admin/mfa/challenge');
     if ($postMfaChallenge->getStatusCode() !== Response::HTTP_FOUND
         || $postMfaChallenge->headers->get('Location') !== '/'
