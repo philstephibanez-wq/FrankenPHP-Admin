@@ -45,7 +45,7 @@ $kernel->boot();
 
 try {
     $container = $kernel->getContainer()->get('test.service_container');
-    $connection = $container->get(Connection::class);
+    $connection = $container->get('doctrine.dbal.default_connection');
     $setup = new SetupIdentityCommand($connection);
     if ($setup->run(new ArrayInput([]), new NullOutput()) !== 0) {
         throw new RuntimeException('Initialisation du schéma Identity/MFA impossible.');
@@ -65,14 +65,13 @@ try {
 
     $mfa = $container->get(AdministratorMfaService::class);
     $enrollment = $mfa->beginEnrollment($accountId);
-    $secret = (string) (parse_url($enrollment['otpauth_uri'], PHP_URL_QUERY) !== false
-        ? (parse_str((string) parse_url($enrollment['otpauth_uri'], PHP_URL_QUERY), $query) ? ($query['secret'] ?? '') : '')
-        : '');
+    parse_str((string) parse_url($enrollment['otpauth_uri'], PHP_URL_QUERY), $query);
+    $secret = is_string($query['secret'] ?? null) ? $query['secret'] : '';
     if ($secret === '') {
         throw new RuntimeException('Secret TOTP de test absent.');
     }
 
-    $enrollmentCode = $thisTotp($secret, intdiv(time(), 30));
+    $enrollmentCode = thisTotp($secret, intdiv(time(), 30));
     if (!$mfa->confirmEnrollment($accountId, $enrollmentCode)) {
         throw new RuntimeException('Enrôlement TOTP de test refusé.');
     }
