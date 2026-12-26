@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\\Kernel;
-use Symfony\\Component\\HttpFoundation\\Request;
-use Symfony\\Component\\HttpFoundation\\Response;
+use App\Kernel;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
