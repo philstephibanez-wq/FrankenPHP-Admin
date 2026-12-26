@@ -1,8 +1,10 @@
 # Platform Abstraction — Linux and Windows
 
-**Status:** implementation baseline published on the feature branch  
-**Scope:** local FrankenPHP Admin installation only  
-**Related:** [Cross-platform installation](../INSTALLATION_MULTIPLATEFORME.md), [Runtime management](PHP_RUNTIME_MANAGEMENT.md)
+**Status:** architecture contract; implementation is partial and must not be presented as complete.  
+**Scope:** local platform execution and host operating-system adapters. Network exposure and hosting-provider neutrality are specified separately in [Hosting and Exposure](HOSTING_AND_EXPOSURE.md).  
+**Related:** [Cross-platform installation](../INSTALLATION_MULTIPLATEFORME.md), [Runtime management](PHP_RUNTIME_MANAGEMENT.md), [Hosting and Exposure](HOSTING_AND_EXPOSURE.md)
+
+FrankenPHP Admin is intended to run on Windows and Linux. Its web interface is accessed through a standards-based browser and is independent of the client operating system. Local-only and public exposure are deployment choices, not separate product editions.
 
 ## 1. Responsibility boundary
 

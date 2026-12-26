@@ -1,4 +1,6 @@
-# Déploiement de développement via Cloudflare Tunnel (Debian WSL)
+# Exemple d'exposition de développement via Cloudflare Tunnel (Debian WSL)
+
+> **Cas particulier, non normatif.** Cloudflare est le fournisseur choisi pour cette installation de développement uniquement. FrankenPHP Admin ne dépend pas de Cloudflare et ne l'impose ni pour une installation locale, ni pour une installation publique. Le produit doit pouvoir être hébergé sur toute infrastructure compatible et exposé directement, via un reverse proxy, un CDN ou un tunnel alternatif. Le contrat général est défini dans [Hébergement et modes d'exposition](architecture/HOSTING_AND_EXPOSURE.md).
 
 ## Objet et périmètre
 

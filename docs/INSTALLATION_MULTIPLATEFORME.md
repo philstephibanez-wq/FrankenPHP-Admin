@@ -5,11 +5,13 @@
 
 ## Objectif
 
-Fournir une seule base de code et deux installations locales indépendantes :
-- Windows 11 : installation et ressources propres à Windows ;
-- Debian/WSL : installation et ressources propres à Linux.
+Fournir une seule base de code exécutable sur Windows et Linux, avec des données et paramètres propres à chaque installation. Les environnements Windows et Linux peuvent coexister sans partager leurs chemins, journaux, registres ou secrets.
 
-Les données, chemins, journaux, registres et paramètres des deux installations ne sont pas partagés.
+Le mode d'exposition est un choix indépendant de la plateforme :
+- **Local** : accès limité à la machine (localhost) ou, si l'utilisateur le choisit, au réseau local.
+- **Public** : accès distant depuis Internet, activé uniquement sur décision explicite de l'utilisateur.
+
+Une installation locale n'exige ni domaine public, ni compte chez un fournisseur DNS/CDN, ni tunnel. Une installation publique peut utiliser l'infrastructure réseau et l'hébergeur choisis par l'utilisateur. Voir le [contrat Hébergement et modes d'exposition](architecture/HOSTING_AND_EXPOSURE.md).
 
 ## Architecture des installateurs
 

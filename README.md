@@ -171,6 +171,12 @@ La licence MIT autorise l'utilisation, la modification et la redistribution, y c
 **Dépôt :** [philstephibanez-wq/FrankenPHP-Admin](https://github.com/philstephibanez-wq/FrankenPHP-Admin)
 
 
+## Portabilité, hébergement et exposition réseau
+
+Le contrat produit est défini dans [Hébergement et modes d'exposition](docs/architecture/HOSTING_AND_EXPOSURE.md). FrankenPHP Admin doit fonctionner sous Windows et Linux, être administrable depuis un navigateur web moderne et pouvoir être exploité en mode local ou public, au choix de l'utilisateur. Le produit ne dépend d'aucun hébergeur, fournisseur DNS, CDN, reverse proxy ou tunnel particulier.
+
+Cloudflare est utilisé pour l'environnement de développement actuel uniquement. Cette installation constitue un exemple d'intégration facultative ; elle ne définit ni une dépendance du produit ni une architecture obligatoire.
+
 ## Installation multiplateforme et mises à jour
 
 Le contrat de travail des installateurs Linux/WSL et Windows, de la sélection des distributions PHP FrankenPHP et du registre local des runtimes est documenté dans [Installation multiplateforme](docs/INSTALLATION_MULTIPLATEFORME.md). Son état d'implémentation et ses critères de validation sont suivis dans [l'issue #7](https://github.com/philstephibanez-wq/FrankenPHP-Admin/issues/7).
@@ -226,6 +232,6 @@ Le socle Cloudflare Turnstile et son fragment Twig réutilisable sont documenté
 
 ## Déploiement de développement via Cloudflare Tunnel
 
-L'environnement FrankenPHP Admin exécuté dans Debian WSL est publié sur [admin-dev.logandplay.com](https://admin-dev.logandplay.com/login) au moyen du tunnel Cloudflare dédié `frankenphp-admin-dev`. Le tunnel Windows `logandplay-w11-uwamp` reste indépendant et inchangé. La configuration HTTPS de l'origine Caddy, les fichiers locaux exclus de Git, les commandes de contrôle et les limites de validation sont consignés dans [la procédure Cloudflare Tunnel pour Debian WSL](docs/DEPLOIEMENT_CLOUDFLARE_TUNNEL_WSL.md).
+L'environnement FrankenPHP Admin exécuté dans Debian WSL est publié, à titre d'exemple d'exposition publique facultative, sur [admin-dev.logandplay.com](https://admin-dev.logandplay.com/login) au moyen du tunnel Cloudflare dédié `frankenphp-admin-dev`. Le tunnel Windows `logandplay-w11-uwamp` reste indépendant et inchangé. La configuration HTTPS de l'origine Caddy, les fichiers locaux exclus de Git, les commandes de contrôle et les limites de validation sont consignés dans [la procédure Cloudflare Tunnel pour Debian WSL](docs/DEPLOIEMENT_CLOUDFLARE_TUNNEL_WSL.md).
 
 **État au 26 décembre 2026 :** la page publique `/login` répond HTTP 200 et le certificat TLS de l'origine est validé par l'autorité locale Caddy. Le parcours Google OIDC et le challenge MFA n'ont pas encore été testés de bout en bout sur le domaine public. Cette exposition reste un environnement de développement ; elle ne vaut pas validation de sécurité de production ni autorisation d'ouvrir le CRUD Site V3.
