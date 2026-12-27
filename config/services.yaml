@@ -3,6 +3,7 @@
 parameters:
     turnstile_empty: ''
     identity_provider_empty: ''
+    session_cookie_domain_empty: ''
     personal_oidc_base_url_empty: ''
     admin_mfa_encryption_key_empty: ''
     turnstile_disabled: false
