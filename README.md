@@ -134,6 +134,10 @@ Consulter la documentation d'installation avant toute utilisation sur un serveur
 
 Le contrat fonctionnel de référence est documenté dans [`docs/CONTRAT_GESTION_MAINTENANCE.md`](docs/CONTRAT_GESTION_MAINTENANCE.md). Le modèle cible est site-centric : chaque Site porte son contrat HTTP et sa page statique de maintenance ; les classifications MONO/MULTI et les sous-applications ne font pas partie du modèle V3.
 
+## Identité visuelle
+
+Les ressources du logo et du favicon, leurs usages dans les templates et les règles de maintenance sont décrits dans [Identité visuelle et ressources de marque](docs/architecture/BRANDING_ASSETS.md).
+
 ## Documentation
 
 La documentation sera organisée autour des sujets suivants :
