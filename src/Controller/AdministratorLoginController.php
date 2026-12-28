@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\IdentityAccountStore;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
 
 final readonly class AdministratorLoginController
@@ -16,6 +18,7 @@ final readonly class AdministratorLoginController
 
     public function __construct(
         private Environment $twig,
+        private IdentityAccountStore $accounts,
         string $googleClientId,
         string $googleClientSecret,
     ) {
@@ -23,17 +26,24 @@ final readonly class AdministratorLoginController
     }
 
     #[Route('/login', name: 'admin_login', methods: ['GET'])]
-    public function login(): Response
+    public function login(Request $request): Response
     {
-        return $this->renderLogin();
+        return $this->renderLogin(null, Response::HTTP_OK, $request);
+    }
+
+    #[Route('/login', name: 'admin_login_check', methods: ['POST'])]
+    public function loginCheck(): never
+    {
+        throw new \LogicException('Intercepté par le form_login.');
     }
 
     #[Route('/login/failed', name: 'admin_login_failed', methods: ['GET'])]
-    public function failed(): Response
+    public function failed(Request $request): Response
     {
         return $this->renderLogin(
             'La connexion a échoué ou ce compte ne dispose pas des droits administrateur.',
             Response::HTTP_UNAUTHORIZED,
+            $request,
         );
     }
 
@@ -49,10 +59,12 @@ final readonly class AdministratorLoginController
         return new RedirectResponse($urlGenerator->generate('admin_login_failed'), Response::HTTP_TEMPORARY_REDIRECT);
     }
 
-    private function renderLogin(?string $error = null, int $status = Response::HTTP_OK): Response
+    private function renderLogin(?string $error, int $status, Request $request): Response
     {
         return new Response($this->twig->render('security/admin_login.html.twig', [
             'google_enabled' => $this->googleEnabled,
+            'has_admin' => $this->accounts->hasAdministrator(),
+            'registered' => $request->query->getBoolean('registered'),
             'error' => $error,
         ]), $status, [
             'Cache-Control' => 'no-store, private',

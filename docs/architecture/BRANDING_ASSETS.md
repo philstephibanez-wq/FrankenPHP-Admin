@@ -59,8 +59,8 @@ La page de connexion (`security/admin_login.html.twig`) masque le header et la s
 | Jeton | Valeur | Usage |
 |---|---|---|
 | `--bg` | `#0f1419` | fond de page |
-| `--header-bg` | `#14532d` | barre d'en-tête (vert profond) |
-| `--header-border` | `#1e6b41` | liseré du header |
+| `--header-bg` | `#710782` | barre d'en-tête (violet profond) |
+| `--header-border` | `#4e0559` | liseré du header |
 | `--sidebar` | `#0a1017` | panneau gauche |
 | `--panel` | `#141e28` | cartes / panneaux |
 | `--border` | `#293745` | bordures |

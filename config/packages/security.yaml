@@ -1,4 +1,7 @@
 security:
+    password_hashers:
+        App\Security\AdministratorUser: 'auto'
+
     role_hierarchy:
         ROLE_ADMIN: [ROLE_ADMIN_PRE_MFA]
 
@@ -8,7 +11,6 @@ security:
 
     firewalls:
         main:
-            lazy: true
             entry_point: App\Security\LoginEntryPoint
             provider: administrator_provider
             oidc_login:
@@ -23,6 +25,15 @@ security:
                 failure_path: /login/failed
                 default_target_path: /admin/mfa/challenge
                 always_use_default_target_path: true
+            form_login:
+                login_path: admin_login
+                check_path: /login
+                username_parameter: _username
+                password_parameter: _password
+                enable_csrf: true
+                failure_path: admin_login_failed
+                default_target_path: /admin/mfa/challenge
+                always_use_default_target_path: true
             logout:
                 path: admin_logout
                 target: /login
@@ -32,10 +43,11 @@ security:
     access_control:
         - { path: '^/identity/personal/google/(start|callback)$', roles: PUBLIC_ACCESS }
         - { path: '^/identity/personal/logout$', roles: PUBLIC_ACCESS }
+        - { path: '^/$', roles: PUBLIC_ACCESS }
+        - { path: '^/register$', roles: PUBLIC_ACCESS }
         - { path: '^/login(?:/failed)?$', roles: PUBLIC_ACCESS }
         - { path: '^/admin/login(?:/failed)?$', roles: PUBLIC_ACCESS }
         - { path: '^/login/oidc/start$', roles: PUBLIC_ACCESS }
         - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
         - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
         - { path: '^/admin/logout$', roles: ROLE_ADMIN_PRE_MFA }
-        - { path: '^/', roles: ROLE_ADMIN }

@@ -115,12 +115,58 @@ final class IdentityAccountStore
         }
 
         $row = $this->connection->fetchAssociative(
-            'SELECT id, account_type, status, email, email_verified, display_name, created_at, updated_at '
+            'SELECT id, account_type, status, email, email_verified, display_name, password_hash, created_at, updated_at '
             . 'FROM fpa_identity_accounts WHERE id = ?',
             [$accountId],
         );
 
         return $row === false ? null : $row;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findAccountByEmail(string $email): ?array
+    {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 254) {
+            throw new InvalidArgumentException('Adresse e-mail de compte invalide.');
+        }
+
+        $row = $this->connection->fetchAssociative(
+            'SELECT id, account_type, status, email, email_verified, display_name, password_hash, created_at, updated_at '
+            . 'FROM fpa_identity_accounts WHERE email = ?',
+            [$email],
+        );
+
+        return $row === false ? null : $row;
+    }
+
+    public function setPasswordHash(string $accountId, string $passwordHash): void
+    {
+        if (preg_match('/^[a-f0-9]{32}$/D', $accountId) !== 1) {
+            throw new InvalidArgumentException('Identifiant de compte interne invalide.');
+        }
+        if ($passwordHash === '' || strlen($passwordHash) > 255) {
+            throw new InvalidArgumentException('Hash de mot de passe invalide.');
+        }
+
+        $updated = $this->connection->update(
+            'fpa_identity_accounts',
+            ['password_hash' => $passwordHash, 'updated_at' => $this->now()],
+            ['id' => $accountId],
+        );
+
+        if ($updated === 0) {
+            throw new RuntimeException('Compte interne inconnu.');
+        }
+    }
+
+    public function hasAdministrator(): bool
+    {
+        return $this->connection->fetchOne(
+            'SELECT 1 FROM fpa_identity_accounts WHERE account_type = ? AND status = ? LIMIT 1',
+            ['ADMINISTRATOR', 'ACTIVE'],
+        ) !== false;
     }
 
     private function now(): string

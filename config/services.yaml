@@ -7,7 +7,7 @@ parameters:
     personal_oidc_base_url_empty: ''
     admin_mfa_encryption_key_empty: ''
     turnstile_disabled: false
-    app_version_default: 'v0.1.0.F0a2'
+    app_version_default: 'v0.1.0.F0a3'
 
 services:
     _defaults:
@@ -16,6 +16,11 @@ services:
 
     App\:
         resource: '../src/'
+
+    App\Log\SessionResetStreamHandler:
+        arguments:
+            $stream: '%kernel.logs_dir%/%kernel.environment%.log'
+            $level: 'debug'
 
     App\Platform\Process\ProcessExecutorInterface:
         alias: App\Platform\Process\ProcessRunner

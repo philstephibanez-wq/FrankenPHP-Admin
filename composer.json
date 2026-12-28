@@ -18,6 +18,7 @@
         "symfony/http-client": "8.2.*",
         "symfony/mailer": "8.2.*",
         "symfony/messenger": "^8.2",
+        "symfony/monolog-bundle": "^4.1",
         "symfony/process": "8.2.*",
         "symfony/runtime": "8.2.*",
         "symfony/security-bundle": "8.2.*",

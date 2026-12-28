@@ -27,6 +27,12 @@ final class SetupIdentityCommand extends Command
     {
         $schema = $this->connection->createSchemaManager();
 
+        if ($schema->tablesExist(['fpa_identity_accounts'])
+            && !isset($schema->listTableColumns('fpa_identity_accounts')['password_hash'])
+        ) {
+            $this->connection->executeStatement('ALTER TABLE fpa_identity_accounts ADD password_hash VARCHAR(255) DEFAULT NULL');
+        }
+
         if (!$schema->tablesExist(['fpa_identity_accounts'])) {
             $accounts = new Table('fpa_identity_accounts');
             $accounts->addColumn('id', 'string', ['length' => 32]);
@@ -35,6 +41,7 @@ final class SetupIdentityCommand extends Command
             $accounts->addColumn('email', 'string', ['length' => 254, 'notnull' => false]);
             $accounts->addColumn('email_verified', 'boolean', ['default' => false]);
             $accounts->addColumn('display_name', 'string', ['length' => 200, 'notnull' => false]);
+            $accounts->addColumn('password_hash', 'string', ['length' => 255, 'notnull' => false]);
             $accounts->addColumn('created_at', 'string', ['length' => 40]);
             $accounts->addColumn('updated_at', 'string', ['length' => 40]);
             $accounts->setPrimaryKey(['id']);

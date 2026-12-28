@@ -6,6 +6,24 @@ Le format de version suit la convention plateforme adaptée à ce projet :
 release, suffixe `a` = alpha, `rc` = release candidate, vide = stable).
 Voir `docs/VERSIONING.md`.
 
+## v0.1.0.F0a3 — 2026-12-28 (alpha)
+
+### feat(auth) — connexion native e-mail + mot de passe et inscription du premier admin
+- **Contexte** : permettre le développement des fonctionnalités sans dépendre des SSO ; premier démarrage = sign-up du premier compte admin.
+- **Modifications** : `form_login` (POST `/login`, CSRF, redirect MFA), `AdministratorUser` + `PasswordAuthenticatedUserInterface`, provider double flux (Google OIDC / e-mail+mdp), colonne `password_hash`, `POST /register` (sign-up uniquement si aucun admin actif), option `--password` sur `app:identity:provision-administrator`, route POST dédiée `admin_login_check`.
+- **Validation** : 155 tests OK ; test fonctionnel HTTP : `/` 200, `/login` 200, register 302, login 302 → `/admin/mfa/challenge`.
+
+### feat(ui) — layout produit façon EZScore + page d'accueil
+- **Contexte** : page d'accueil = présentation du produit (header violet #710782, panneau gauche avec Se connecter/Déconnexion, contenu pleine largeur).
+- **Modifications** : `HomeController` (`/` public), dashboard déplacé en `/admin`, header `app-header` (logo, version, recherche, badges, langue FR en SVG, user), icônes SVG (yeux, drapeaux, cartes), login avec formulaire mdp (œil) ou sign-up en premier démarrage, SSO listés « À venir ».
+- **Validation** : lint Twig OK, 155 tests OK, rendu vérifié en HTTP sur le déploiement dev.
+
+### feat(ops) — monolog avec log dev remis à 0 à chaque session
+- `symfony/monolog-bundle` + `SessionResetStreamHandler` (tronque `var/log/dev.log` à la première écriture de chaque process).
+
+### config — variables d'env documentées
+- `.env.example` complété (`SESSION_COOKIE_DOMAIN`, `APP_VERSION`, `FRANKENPHP_ADMIN_API_URL`, `SITES_REGISTRY_PATH`, `CADDY_DEPLOY_PATH`, `MAILER_FROM_*`).
+
 ## v0.1.0.F0a2 — 2026-12-27 (alpha)
 
 ### feat(ui) — layout façon EZScore : header, panneau gauche, contenu

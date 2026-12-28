@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Security;
 
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
-final readonly class AdministratorUser implements UserInterface
+final readonly class AdministratorUser implements UserInterface, PasswordAuthenticatedUserInterface
 {
     public function __construct(
         private string $accountId,
@@ -14,6 +15,7 @@ final readonly class AdministratorUser implements UserInterface
         private ?string $displayName,
         private string $googleSubject,
         private ?int $mfaAuthenticatedAt = null,
+        private ?string $passwordHash = null,
     ) {
     }
 
@@ -53,6 +55,11 @@ final readonly class AdministratorUser implements UserInterface
     public function getDisplayName(): ?string
     {
         return $this->displayName;
+    }
+
+    public function getPassword(): ?string
+    {
+        return $this->passwordHash;
     }
 
     public function eraseCredentials(): void
