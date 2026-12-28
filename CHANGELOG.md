@@ -6,6 +6,12 @@ Le format de version suit la convention plateforme adaptée à ce projet :
 release, suffixe `a` = alpha, `rc` = release candidate, vide = stable).
 Voir `docs/VERSIONING.md`.
 
+## v0.1.0.F0a4 — 2026-12-28 (alpha)
+
+### feat(ui) — charte générale appliquée + entrée mock Services BDD
+- Badge version blanc sur rgba(0,0,0,.28) ; nav active contextuelle ; carte login pleine largeur (aucune marge) ; SSO atténués en premier démarrage ; indice 10 caractères ; entrée « Services BDD — À venir » (issue #17).
+- Doc : charte générale dans BRANDING_ASSETS.md, section services BDD dans PLATFORM_ABSTRACTION.md + roadmap README.
+
 ## v0.1.0.F0a3 — 2026-12-28 (alpha)
 
 ### feat(auth) — connexion native e-mail + mot de passe et inscription du premier admin

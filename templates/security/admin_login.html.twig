@@ -44,6 +44,7 @@
     .password-form .field label { display: block; font-size: 14px; font-weight: 700; color: var(--login-muted); margin-bottom: 6px; }
     .password-form input { width: 100%; background: rgba(255,255,255,.06); border: 1px solid var(--login-border); color: var(--login-text); border-radius: 9px; padding: 12px 15px; font-size: 15px; outline: none; }
     .password-form input:focus { border-color: var(--login-accent); }
+    .password-form input::placeholder { color: #7f8fa6; }
     .password-wrap { position: relative; }
     .password-wrap input { padding-right: 42px; }
     .eye-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; padding: 4px 7px; border-radius: 6px; color: var(--login-muted); }
@@ -89,7 +90,8 @@
                     <div class="field">
                         <label for="login-password">Mot de passe</label>
                         <div class="password-wrap">
-                            <input id="login-password" type="password" name="_password" required autocomplete="current-password" placeholder="••••••••••••">
+                            <input id="login-password" type="password" name="_password" required minlength="10" autocomplete="current-password" placeholder="••••••••••••">
+                            <small style="color: var(--login-muted); font-size: 11px;">10 caractères minimum.</small>
                             <button type="button" class="eye-toggle" aria-label="Afficher le mot de passe" data-target="login-password"
                                 data-eye-on='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>'
                                 data-eye-off='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5c2 0 3.7.6 5.2 1.5M22 12s-3.5 6.5-10 6.5c-2 0-3.7-.6-5.2-1.5"/><path d="m4 4 16 16"/></svg>'>
@@ -116,6 +118,7 @@
                         <label for="signup-password">Mot de passe (10 caractères min.)</label>
                         <div class="password-wrap">
                             <input id="signup-password" type="password" name="_password" required minlength="10" autocomplete="new-password">
+                            <small style="color: var(--login-muted); font-size: 11px;">10 caractères minimum.</small>
                             <button type="button" class="eye-toggle" aria-label="Afficher le mot de passe" data-target="signup-password"
                                 data-eye-on='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>'
                                 data-eye-off='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5c2 0 3.7.6 5.2 1.5M22 12s-3.5 6.5-10 6.5c-2 0-3.7-.6-5.2-1.5"/><path d="m4 4 16 16"/></svg>'>
@@ -139,6 +142,7 @@
             </section>
             {% endif %}
 
+            {% if not has_admin %}<div style="opacity:.45; pointer-events:none;">{% endif %}
             <section class="login-section" aria-labelledby="idp-title">
                 <h3 class="section-heading" id="idp-title">Fournisseurs d'identité</h3>
                 <div class="provider-grid">

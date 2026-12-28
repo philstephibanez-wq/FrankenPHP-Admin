@@ -75,3 +75,21 @@ La page de connexion (`security/admin_login.html.twig`) masque le header et la s
 - Police : `system-ui` pour le contenu, `Arial / Segoe UI` pour le header (cohérence EZScore).
 - La version affichée dans le header provient de la variable d'env `APP_VERSION` (doit suivre le fichier `VERSION`).
 - Aucun logo ni couleur ne doit être modifié sans mettre à jour ce document et `CHANGELOG.md`.
+
+## Charte générale (validée le 2026-12-28)
+
+### Identité
+- Couple **bleu nuit / violet-magenta** (`#710782`) adapté à FrankenPHP.
+- Structure : sidebar organisée (Administration / Compte) + barre supérieure utile (recherche, badge env, langue, contexte).
+- Libellés en français, propres et explicites.
+
+### Règles de contraste & état
+- Badge de version : **texte blanc sur fond sombre semi-transparent** `rgba(0,0,0,.28)`.
+- Navigation : l'entrée active reflète la vue courante (ex. « Se connecter » active sur `/login`) ; ne jamais laisser « Vue d'ensemble » active ailleurs.
+- Le **vert vif est réservé aux statuts positifs/serveur** ; le violet `#710782` est la couleur d'action (boutons, liens actifs).
+
+### Mise en page
+- Carte centrale du login et zone principale en **pleine largeur, aucune marge** (width: 100%, padding: 0).
+- En premier démarrage (aucun admin), les cartes SSO inactives sont **atténuées** (opacité réduite).
+- Placeholders lisibles (gris clair), et **indication visuelle de la règle des 10 caractères** sous le champ mot de passe.
+- Séparation sidebar/contenu adoucie (bordure discrète, fond sidebar `#0d141c`).
