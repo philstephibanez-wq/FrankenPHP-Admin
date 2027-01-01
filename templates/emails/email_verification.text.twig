@@ -1,8 +1,13 @@
-Vérifiez votre adresse e-mail
+{% set loc = locale|default('fr_FR') %}
+{{ 'email.verify.title'|trans({}, 'messages', loc) }}
 
-Une demande de vérification a été effectuée pour cette adresse.
+{{ 'email.verify.body'|trans({}, 'messages', loc) }}
 
-Ouvrez ce lien pour confirmer votre adresse :
+{{ 'email.verify.cta'|trans({}, 'messages', loc) }} :
 {{ verify_url }}
 
-Ce lien est valable {{ expires_minutes }} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.
+{{ 'email.verify.expiry'|trans({'%minutes%': expires_minutes}, 'messages', loc) }}
+{{ 'email.verify.ignore'|trans({}, 'messages', loc) }}
+
+--
+FrankenPHP Admin — {{ 'email.footer.auto'|trans({}, 'messages', loc) }}

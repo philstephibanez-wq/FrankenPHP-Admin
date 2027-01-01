@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ (ok ? 'verify.result.ok_title' : 'verify.result.ko_title')|trans }} · FrankenPHP Admin{% endblock %}
+
+{% block body %}
+<style>
+    .res-wrap { max-width: 470px; margin: 48px auto; padding: 0 16px; }
+    .res-panel { background: rgba(18, 28, 46, .94); border: 1px solid rgba(148, 163, 184, .17); border-radius: 14px; padding: 28px; text-align: center; }
+    .res-panel h1 { margin: 0 0 10px; font-size: 22px; color: #f3f6fb; }
+    .res-panel p { color: #b9c6d8; font-size: 14px; line-height: 1.55; }
+    .res-ok h1 { color: #7fe0ae; }
+    .res-ko h1 { color: #ff9aa2; }
+    .btn-login { display: inline-block; margin-top: 20px; background: #710782; color: #f3ecfa; border-radius: 9px; padding: 12px 22px; font-weight: 800; font-size: 14px; text-decoration: none; }
+</style>
+<div class="res-wrap">
+    <div class="res-panel {{ ok ? 'res-ok' : 'res-ko' }}">
+        <h1>{{ (ok ? 'verify.result.ok_title' : 'verify.result.ko_title')|trans }}</h1>
+        <p>{{ (ok ? 'verify.result.ok_body' : 'verify.result.ko_body')|trans }}</p>
+        <a class="btn-login" href="{{ path('admin_login') }}">{{ 'verify.result.login'|trans }}</a>
+    </div>
+</div>
+{% endblock %}

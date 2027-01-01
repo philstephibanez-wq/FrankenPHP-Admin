@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Service;
 
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport\TransportNameStamp;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
@@ -22,6 +24,7 @@ final readonly class EmailCodeService
         private MailerInterface $mailer,
         private string $fromAddress,
         private string $fromName,
+        private string $transport = 'main',
     ) {
     }
 
@@ -57,7 +60,12 @@ final readonly class EmailCodeService
             ->subject('FrankenPHP Admin — votre code ('.$subjectLabel.')')
             ->text("Votre code est : $code\nValable 10 minutes, usage unique.")
             ->html('<p>Votre code est : <strong style="font-size:22px;letter-spacing:4px;">'.$code.'</strong></p><p>Valable 10 minutes, usage unique.</p>');
-        $this->mailer->send($mail);
+        $envelope = Envelope::create($mail);
+        if ($this->transport !== '' && $this->transport !== 'main') {
+            $mail->getHeaders()->addTextHeader('X-Transport', $this->transport);
+            $envelope = $envelope->with(new TransportNameStamp($this->transport));
+        }
+        $this->mailer->send($mail, $envelope);
 
         return $code;
     }

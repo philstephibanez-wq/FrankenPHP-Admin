@@ -120,6 +120,12 @@ document.addEventListener('DOMContentLoaded', function () {
                         <input id="signup-email" type="email" name="_email" required autocomplete="username" placeholder="admin@example.test">
                     </div>
                     <div class="field">
+                        <label for="signup-locale">Langue du lien de confirmation</label>
+                        <select id="signup-locale" name="_locale" style="width:100%;background:#0d1626;border:1px solid rgba(148,163,184,.25);border-radius:9px;padding:11px 12px;color:#f3f6fb;">
+                            {% for loc in locales %}<option value="{{ loc }}"{% if loc == app.request.locale %} selected{% endif %}>{{ loc }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
                         <label for="signup-password">Mot de passe (8 caractères min.)</label>
                         <div class="password-wrap">
                             <input id="signup-password" type="password" name="_password" required minlength="8" autocomplete="new-password">

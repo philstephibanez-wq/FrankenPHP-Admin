@@ -1,7 +1,10 @@
 {% extends 'emails/layout.html.twig' %}
+{% set loc = locale|default('fr_FR') %}
 {% block content %}
-    <h1>Vérifiez votre adresse e-mail</h1>
-    <p>Une demande de vérification a été effectuée pour cette adresse.</p>
-    <p><a class="button" href="{{ verify_url }}">Vérifier mon adresse</a></p>
-    <p>Ce lien est valable {{ expires_minutes }} minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>
+    <h1>{{ 'email.verify.title'|trans({}, 'messages', loc) }}</h1>
+    <p>{{ 'email.verify.body'|trans({}, 'messages', loc) }}</p>
+    <p style="text-align:center;"><a class="button" href="{{ verify_url }}">{{ 'email.verify.cta'|trans({}, 'messages', loc) }}</a></p>
+    <span class="link-fallback">{{ verify_url }}</span>
+    <p class="muted">{{ 'email.verify.expiry'|trans({'%minutes%': expires_minutes}, 'messages', loc) }}</p>
+    <p class="muted">{{ 'email.verify.ignore'|trans({}, 'messages', loc) }}</p>
 {% endblock %}

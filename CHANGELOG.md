@@ -6,6 +6,30 @@ Le format de version suit la convention plateforme adaptée à ce projet :
 release, suffixe `a` = alpha, `rc` = release candidate, vide = stable).
 Voir `docs/VERSIONING.md`.
 
+## v0.1.0.F0a6 — 2026-01-01 (alpha)
+
+### feat(auth) — vérification d'inscription par lien signé + locale choisie (plus de code 6 chiffres pour le signup)
+- `EmailVerificationService` : jeton 256 bits hashé (30 min, usage unique), URL absolue avec `locale`, sujet traduit via `TranslatorInterface` ; `EmailVerificationController` (page « vérifiez votre boîte », renvoi, confirmation localisée).
+- Formulaire d'inscription : sélecteur des 24 locales UE ; si le compte existe mais non vérifié, on propose de renvoyer le lien au lieu d'une erreur.
+- Le code à 6 chiffres reste utilisé pour la MFA uniquement.
+
+### feat(mail) — e-mails transactionnels "pro" + deliverability + relay Gmail (pattern EZStudio)
+- Layout e-mail avec logo embarqué (CID), header violet #710782, bouton CTA, preheader, partie texte ; traductions e-mail dans les 24 locales.
+- En-têtes `Auto-Submitted`, `X-Auto-Response-Suppress`, `Precedence: transactional` ; `Reply-To` no-reply.
+- `mailer.yaml` : transports `main` + `gmail` (`MAILER_GMAIL_DSN`), envoi via `TransportNameStamp` (`MAILER_TRANSPORT`).
+- `router.default_uri` = `FRANKENPHP_ADMIN_PUBLIC_URL` pour des liens absolus corrects côté worker/CLI.
+- `MAILER_FROM_ADDRESS=no-reply@frankenphp-admin.local` (adresse perso jamais exposée).
+
+### ops — suivi git des .env (sauf secrets)
+- `.env` commité (valeurs par défaut portables, aucun secret) ; `.env.local`, `.env.local.php`, `.env.*.local` ignorés.
+
+### fix(ui) — badge version lisible (contraste), badge DEV supprimé, champ « confirmer le mot de passe » supprimé
+
+### ops(dev) — worker messenger réparé (chemin /opt -> /var/www/DEV), var/data.db obsolète supprimé
+
+### Validation
+- 157 tests OK (nouveau test lien localisé + usage unique) ; lint Twig/YAML OK ; e2e HTTP : register -> lien -> confirm 200, compte vérifié.
+
 ## v0.1.0.F0a5 — 2026-12-28 (alpha)
 
 ### feat(api) — API REST v1 (Bearer) + gestion des jetons API

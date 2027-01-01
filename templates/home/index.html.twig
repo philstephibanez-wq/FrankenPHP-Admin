@@ -8,8 +8,7 @@
     <h1 style="font-size:30px;margin:18px 0 6px;">FrankenPHP Admin</h1>
     <p style="color:var(--muted);max-width:640px;margin:0 auto;">Console d'administration multisite pour FrankenPHP &amp; Caddy — configurez, supervisez et exploitez vos sites depuis une interface unique, sans manipuler les fichiers de configuration.</p>
     <div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-        <span class="badge env-{{ app.environment == 'prod' ? 'prod' : 'dev' }}" style="background:var(--badge);border-radius:6px;padding:5px 10px;font-size:11px;font-weight:700;">{{ app.environment|upper }}</span>
-        <span class="badge" style="background:var(--badge);border-radius:6px;padding:5px 10px;font-size:11px;font-weight:700;">{{ app_version|default('dev') }}</span>
+        <span class="badge" style="background:var(--badge);color:#dbe9f5;border-radius:6px;padding:6px 12px;font-size:12.5px;font-weight:700;letter-spacing:.02em;">{{ app_version|default('dev') }}</span>
         {% if not has_admin %}
             <a href="{{ path('admin_login') }}#signup" class="btn-login" style="background:var(--green);color:#06210f;border-radius:9px;padding:8px 14px;font-weight:800;font-size:12px;text-decoration:none;">Créer le premier compte admin</a>
         {% else %}

@@ -8,23 +8,46 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
+/**
+ * Vérification d'adresse e-mail par lien signé envoyé par e-mail.
+ * Le lien porte la locale choisie par l'utilisateur : l'e-mail et la page
+ * de confirmation sont rendus dans cette langue.
+ */
 final class EmailVerificationService
 {
     private const TOKEN_TTL_SECONDS = 1800;
 
+    /**
+     * @param list<string> $enabledLocales
+     */
     public function __construct(
         private readonly Connection $connection,
         private readonly MailQueueService $mailQueue,
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly ?TranslatorInterface $translator = null,
+        private readonly array $enabledLocales = [],
+        private readonly string $defaultLocale = 'fr_FR',
     ) {
     }
 
-    public function requestVerification(string $subjectId, string $email): void
+    public function normalizeLocale(string $locale): string
+    {
+        $locale = str_replace('-', '_', trim($locale));
+        if ($this->enabledLocales === []) {
+            return in_array($locale, ['fr_FR', 'en_GB'], true) ? $locale : $this->defaultLocale;
+        }
+
+        return in_array($locale, $this->enabledLocales, true) ? $locale : $this->defaultLocale;
+    }
+
+    public function requestVerification(string $subjectId, string $email, string $locale = 'fr_FR'): void
     {
         $subjectId = trim($subjectId);
         $email = trim($email);
+        $locale = $this->normalizeLocale($locale);
 
         if ($subjectId === '' || mb_strlen($subjectId) > 128) {
             throw new \InvalidArgumentException('Identifiant de compte invalide.');
@@ -66,17 +89,21 @@ final class EmailVerificationService
 
             $url = $this->urlGenerator->generate(
                 'admin_email_verify',
-                ['token' => $token],
+                ['token' => $token, 'locale' => $locale],
                 UrlGeneratorInterface::ABSOLUTE_URL,
             );
+            $subject = $this->translator !== null
+                ? $this->translator->trans('email.verify.subject', [], 'messages', $locale)
+                : 'FrankenPHP Admin — confirmez votre adresse e-mail';
             $this->mailQueue->queue(
                 $email,
-                'Vérification de votre adresse e-mail',
+                $subject,
                 'email_verification',
                 'account',
                 [
                     'verify_url' => $url,
                     'expires_minutes' => (int) (self::TOKEN_TTL_SECONDS / 60),
+                    'locale' => $locale,
                 ],
             );
             $this->connection->commit();
@@ -86,33 +113,34 @@ final class EmailVerificationService
             }
             throw $exception;
         }
-
     }
 
     public function isPending(string $token): bool
     {
-        if (preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
-            return false;
+        return $this->pendingRow($token) !== null;
+    }
+
+    /**
+     * Vérifie le jeton et retourne l'identifiant du compte concerné, ou null.
+     */
+    public function verifyAndGetSubject(string $token): ?string
+    {
+        $row = $this->pendingRow($token);
+        if ($row === null) {
+            return null;
         }
 
-        $row = $this->connection->fetchAssociative(
-            'SELECT id FROM admin_email_verifications WHERE token_hash = ? AND verified_at IS NULL AND expires_at > ?',
-            [hash('sha256', $token), $this->utcNow()],
+        $updated = $this->connection->executeStatement(
+            'UPDATE admin_email_verifications SET verified_at = ? WHERE id = ? AND verified_at IS NULL',
+            [$this->utcNow(), $row['id']],
         );
 
-        return is_array($row);
+        return $updated === 1 ? (string) $row['subject_id'] : null;
     }
 
     public function verify(string $token): bool
     {
-        if (!$this->isPending($token)) {
-            return false;
-        }
-
-        return $this->connection->executeStatement(
-            'UPDATE admin_email_verifications SET verified_at = ? WHERE token_hash = ? AND verified_at IS NULL AND expires_at > ?',
-            [$this->utcNow(), hash('sha256', $token), $this->utcNow()],
-        ) === 1;
+        return $this->verifyAndGetSubject($token) !== null;
     }
 
     public function isVerified(string $subjectId, string $email): bool
@@ -121,6 +149,23 @@ final class EmailVerificationService
             'SELECT 1 FROM admin_email_verifications WHERE subject_id = ? AND email = ? AND verified_at IS NOT NULL LIMIT 1',
             [trim($subjectId), trim($email)],
         );
+    }
+
+    /**
+     * @return array{id: string, subject_id: string}|null
+     */
+    private function pendingRow(string $token): ?array
+    {
+        if (preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
+            return null;
+        }
+
+        $row = $this->connection->fetchAssociative(
+            'SELECT id, subject_id FROM admin_email_verifications WHERE token_hash = ? AND verified_at IS NULL AND expires_at > ?',
+            [hash('sha256', $token), $this->utcNow()],
+        );
+
+        return is_array($row) ? $row : null;
     }
 
     private function utcNow(): string

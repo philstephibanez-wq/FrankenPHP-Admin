@@ -1,23 +1,42 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ locale|default('fr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FrankenPHP Admin</title>
     <style>
-        body { margin: 0; padding: 28px 12px; background: #f3f5f8; color: #202938; font: 15px/1.6 Arial, sans-serif; }
-        .card { max-width: 600px; margin: 0 auto; padding: 32px; background: #fff; border: 1px solid #e1e6ed; border-radius: 10px; }
-        h1 { font-size: 22px; }
-        .button { display: inline-block; padding: 11px 18px; border-radius: 6px; background: #245c9e; color: #fff; text-decoration: none; }
+        body { margin: 0; padding: 28px 12px; background: #f3f5f8; color: #202938; font: 15px/1.6 Arial, Helvetica, sans-serif; }
+        .preheader { display: none; max-height: 0; overflow: hidden; mso-hide: all; }
+        .wrapper { max-width: 600px; margin: 0 auto; }
+        .header { background: #710782; border-radius: 10px 10px 0 0; padding: 18px 28px; }
+        .header img { vertical-align: middle; }
+        .header .brand { display: inline-block; vertical-align: middle; margin-left: 10px; color: #fff; font-size: 18px; font-weight: 800; letter-spacing: .02em; }
+        .card { background: #fff; border: 1px solid #e1e6ed; border-top: 0; border-radius: 0 0 10px 10px; padding: 30px 32px; }
+        h1 { font-size: 21px; margin: 0 0 12px; color: #1a1030; }
+        p { margin: 0 0 14px; }
+        .button { display: inline-block; margin: 6px 0 16px; padding: 13px 24px; border-radius: 8px; background: #710782; color: #fff !important; font-weight: 700; text-decoration: none; }
+        .button:hover { background: #8a0ba0; }
+        .link-fallback { word-break: break-all; font-size: 12.5px; color: #667085; background: #f6f8fb; border: 1px dashed #d5dce6; border-radius: 6px; padding: 10px 12px; display: block; margin-bottom: 14px; }
         .muted { color: #667085; font-size: 13px; }
-        footer { max-width: 600px; margin: 16px auto; color: #667085; font-size: 12px; text-align: center; }
+        .footer { max-width: 600px; margin: 16px auto 0; color: #8a94a6; font-size: 12px; text-align: center; line-height: 1.5; }
+        .footer a { color: #8a94a6; }
     </style>
 </head>
 <body>
-    <main class="card">
-        {% block content %}{% endblock %}
-        <p class="muted">Message automatique envoyé par FrankenPHP Admin. Merci de ne pas répondre.</p>
-    </main>
-    <footer>FrankenPHP Admin</footer>
+    <span class="preheader">{{ preheader|default('') }}</span>
+    <div class="wrapper">
+        <div class="header">
+            <img src="cid:frankenphp-admin-logo" width="34" height="34" alt="FrankenPHP Admin" style="border-radius: 8px;">
+            <span class="brand">FrankenPHP Admin</span>
+        </div>
+        <main class="card">
+            {% block content %}{% endblock %}
+            <p class="muted">{{ 'email.footer.auto'|trans({}, 'messages', locale|default('fr_FR')) }}</p>
+        </main>
+    </div>
+    <footer class="footer">
+        FrankenPHP Admin — {{ 'email.footer.console'|trans({}, 'messages', locale|default('fr_FR')) }}<br>
+        {{ 'email.footer.sent_to'|trans({}, 'messages', locale|default('fr_FR')) }} {{ recipient|default('') }}
+    </footer>
 </body>
 </html>

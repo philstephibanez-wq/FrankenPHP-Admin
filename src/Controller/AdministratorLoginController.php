@@ -19,6 +19,7 @@ final readonly class AdministratorLoginController
     public function __construct(
         private Environment $twig,
         private IdentityAccountStore $accounts,
+        private array $enabledLocales,
         string $googleClientId,
         string $googleClientSecret,
     ) {
@@ -64,6 +65,7 @@ final readonly class AdministratorLoginController
         return new Response($this->twig->render('security/admin_login.html.twig', [
             'google_enabled' => $this->googleEnabled,
             'has_admin' => $this->accounts->hasAdministrator(),
+            'locales' => $this->enabledLocales,
             'registered' => $request->query->getBoolean('registered'),
             'signup_error' => (string) $request->query->get('signup_error', ''),
             'error' => $error,

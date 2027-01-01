@@ -1,3 +1,6 @@
+parameters:
+    env(FRANKENPHP_ADMIN_PUBLIC_URL): 'https://frankenphp-admin.local'
+
 framework:
     secret: '%env(APP_SECRET)%'
     csrf_protection: true
@@ -11,3 +14,5 @@ framework:
         cookie_domain: '%env(default:session_cookie_domain_empty:SESSION_COOKIE_DOMAIN)%'
         storage_factory_id: session.storage.factory.native
         isolate_attributes: true
+    router:
+        default_uri: '%env(FRANKENPHP_ADMIN_PUBLIC_URL)%'
