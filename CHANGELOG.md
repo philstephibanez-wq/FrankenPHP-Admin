@@ -6,6 +6,23 @@ Le format de version suit la convention plateforme adaptée à ce projet :
 release, suffixe `a` = alpha, `rc` = release candidate, vide = stable).
 Voir `docs/VERSIONING.md`.
 
+## v0.1.0.F0a5 — 2026-12-28 (alpha)
+
+### feat(api) — API REST v1 (Bearer) + gestion des jetons API
+- `ApiTokenAuthenticator` (hash sha256, `ROLE_API`, 401 JSON sur `^/api/` sans jeton), `ApiTokenStore`, contrôleurs `/api/v1/status|sites|users` (status honorant `Accept-Language`), table `fpa_api_tokens`, UI `/admin/api-tokens` + entrée de menu.
+
+### feat(auth) — inscription par code e-mail à 6 chiffres + MFA par code e-mail
+- `EmailCodeController` (`/verify-email`), `AdministratorMfaController` réécrit (challenge + renvoi de code), tables `fpa_email_codes`, e-mails transactionnels (Brevo SMTP).
+
+### feat(admin) — module Utilisateurs + internationalisation
+- `UserController` (`/admin/users`, rôles, `AccountVoter`), config i18n 24 locales UE (`messages+intl-icu`), traductions des clés de l'UI.
+
+### fix(ui) — badge DEV retiré, œil du mot de passe recentré, champ « confirmer le mot de passe » supprimé (redondant avec l'œil)
+- `base.html.twig`, `home/index.html.twig`, `admin_login.html.twig` (CSS `.eye-toggle` ancré haut/bas), `RegisterController`.
+
+### Validation
+- 155 tests OK ; lint Twig OK ; `/login` 200 sans champ de confirmation.
+
 ## v0.1.0.F0a4 — 2026-12-28 (alpha)
 
 ### feat(ui) — charte générale appliquée + entrée mock Services BDD

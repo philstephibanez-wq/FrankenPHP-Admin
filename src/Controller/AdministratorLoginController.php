@@ -65,6 +65,7 @@ final readonly class AdministratorLoginController
             'google_enabled' => $this->googleEnabled,
             'has_admin' => $this->accounts->hasAdministrator(),
             'registered' => $request->query->getBoolean('registered'),
+            'signup_error' => (string) $request->query->get('signup_error', ''),
             'error' => $error,
         ]), $status, [
             'Cache-Control' => 'no-store, private',

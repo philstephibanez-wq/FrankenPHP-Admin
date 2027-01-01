@@ -8,6 +8,7 @@ use App\Identity\IdentityAccountStatus;
 use App\Identity\IdentityAccountType;
 use App\Security\AdministratorUser;
 use App\Security\SecurityAuditLogger;
+use App\Service\EmailCodeService;
 use App\Service\IdentityAccountStore;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -21,7 +22,9 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
  * Inscription du premier administrateur (disponible uniquement tant qu'aucun
- * compte administrateur actif n'existe en base — bootstrap initial).
+ * compte administrateur actif et vérifié n'existe en base — bootstrap initial).
+ * Le compte est créé non vérifié : un code à 6 chiffres est envoyé par e-mail
+ * pour valider définitivement le compte avant toute connexion.
  */
 final readonly class RegisterController
 {
@@ -31,6 +34,7 @@ final readonly class RegisterController
         private SecurityAuditLogger $audit,
         private CsrfTokenManagerInterface $csrfTokenManager,
         private UrlGeneratorInterface $urlGenerator,
+        private EmailCodeService $emailCodes,
     ) {
     }
 
@@ -48,37 +52,43 @@ final readonly class RegisterController
 
         $email = trim((string) $request->request->get('_email', ''));
         $password = (string) $request->request->get('_password', '');
-        $confirm = (string) $request->request->get('_password_confirm', '');
 
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 254) {
-            throw new InvalidArgumentException('Adresse e-mail invalide.');
-        }
-        if (strlen($password) < 12) {
-            throw new InvalidArgumentException('Le mot de passe doit contenir au moins 10 caractères.');
-        }
-        if ($password !== $confirm) {
-            throw new InvalidArgumentException('Les mots de passe ne correspondent pas.');
-        }
-        if ($this->accounts->findAccountByEmail($email) !== null) {
-            throw new InvalidArgumentException('Un compte existe déjà pour cette adresse.');
-        }
+        try {
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 254) {
+                throw new InvalidArgumentException('Adresse e-mail invalide.');
+            }
+            if (strlen($password) < 8) {
+                throw new InvalidArgumentException('Le mot de passe doit contenir au moins 8 caractères.');
+            }
+            if ($this->accounts->findAccountByEmail($email) !== null) {
+                throw new InvalidArgumentException('Un compte existe déjà pour cette adresse.');
+            }
 
-        $accountId = $this->accounts->createAccount(
-            IdentityAccountType::ADMINISTRATOR,
-            IdentityAccountStatus::ACTIVE,
-            $email,
-            true,
-            null,
-        );
-        $this->accounts->setPasswordHash(
-            $accountId,
-            $this->passwordHasher->hashPassword(new AdministratorUser($accountId, $email, null, ''), $password),
-        );
-        $this->audit->record(null, 'admin.identity.self_registered', [
-            'target_account_id' => $accountId,
-            'result' => 'success',
-        ]);
+            $accountId = $this->accounts->createAccount(
+                IdentityAccountType::ADMINISTRATOR,
+                IdentityAccountStatus::ACTIVE,
+                $email,
+                false,
+                null,
+            );
+            $this->accounts->setPasswordHash(
+                $accountId,
+                $this->passwordHasher->hashPassword(new AdministratorUser($accountId, $email, null, ''), $password),
+            );
 
-        return new RedirectResponse($this->urlGenerator->generate('admin_login').'?registered=1');
+            EmailCodeController::setPendingSignup($request->getSession(), $accountId, $email);
+            $this->emailCodes->issue('signup', $accountId, $email, 'confirmation de compte');
+            $this->audit->record(null, 'admin.identity.self_registered', [
+                'target_account_id' => $accountId,
+                'result' => 'pending_email_verification',
+            ]);
+
+            return new RedirectResponse($this->urlGenerator->generate('admin_verify_email').'?sent=1');
+        } catch (InvalidArgumentException $e) {
+            return new RedirectResponse($this->urlGenerator->generate('admin_login').'?signup_error='.urlencode($e->getMessage()).'#signup');
+        } catch (\RuntimeException $e) {
+            // Envoi du code impossible (SMTP indisponible, rate-limit...)
+            return new RedirectResponse($this->urlGenerator->generate('admin_login').'?signup_error='.urlencode('Impossible d\'envoyer le code de confirmation : '.$e->getMessage()).'#signup');
+        }
     }
 }

@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel utilisateur · FrankenPHP Admin{% endblock %}
+
+{% block body %}
+<style>
+    .user-wrap { max-width: 470px; margin: 48px auto; padding: 0 16px; }
+    .user-panel { background: rgba(18, 28, 46, .94); border: 1px solid rgba(148, 163, 184, .17); border-radius: 14px; padding: 28px; }
+    .user-panel h1 { margin: 0 0 6px; font-size: 22px; color: #f3f6fb; }
+    .user-panel p.sub { color: #b9c6d8; font-size: 13.5px; margin: 0; }
+    .user-panel label { display: block; color: #b9c6d8; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin: 18px 0 7px; }
+    .user-panel input[type="text"], .user-panel input[type="email"], .user-panel input[type="password"] { width: 100%; box-sizing: border-box; background: #0d1626; border: 1px solid rgba(148, 163, 184, .25); border-radius: 9px; padding: 12px 14px; color: #f3f6fb; font-size: 14.5px; }
+    .user-panel input:focus { outline: none; border-color: #710782; }
+    .check-row { display: flex; align-items: center; gap: 10px; margin-top: 18px; color: #c9d4e4; font-size: 14px; }
+    .check-row input { accent-color: #710782; width: 16px; height: 16px; }
+    .alert { border-radius: 9px; padding: 11px 14px; font-size: 13.5px; margin: 16px 0 0; }
+    .alert-err { background: rgba(200, 40, 50, .16); color: #ff9aa2; border: 1px solid rgba(200, 40, 50, .45); }
+    .btn-primary { width: 100%; margin-top: 22px; background: #710782; color: #f3ecfa; border: 0; border-radius: 9px; padding: 13px 20px; font-weight: 800; font-size: 15px; cursor: pointer; }
+    .btn-primary:hover { filter: brightness(1.12); }
+    .back-link { display: inline-block; margin-top: 16px; color: #b9c6d8; font-size: 13px; }
+</style>
+<div class="user-wrap">
+    <div class="user-panel">
+        <h1>Nouvel utilisateur</h1>
+        <p class="sub">Le compte est créé actif et son e-mail considéré comme vérifié.</p>
+        {% if error %}<p class="alert alert-err" role="alert">{{ error }}</p>{% endif %}
+        <form method="post" action="{{ path('admin_users_create') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_user_create') }}">
+            <label for="_email">Adresse e-mail</label>
+            <input id="_email" name="_email" type="email" required autocomplete="off">
+            <label for="_display_name">Nom affiché (optionnel)</label>
+            <input id="_display_name" name="_display_name" type="text" maxlength="200" autocomplete="off">
+            <label for="_password">Mot de passe (8 caractères min.)</label>
+            <input id="_password" name="_password" type="password" required minlength="8" autocomplete="new-password">
+            <label for="_password_confirm">Confirmer le mot de passe</label>
+            <input id="_password_confirm" name="_password_confirm" type="password" required minlength="8" autocomplete="new-password">
+            <div class="check-row">
+                <input id="_role_admin" name="_role_admin" type="checkbox" value="1" checked>
+                <label for="_role_admin" style="margin:0; text-transform:none; letter-spacing:0; font-size:14px; color:#c9d4e4;">Administrateur (ROLE_ADMIN) — sinon simple utilisateur (ROLE_USER)</label>
+            </div>
+            <button type="submit" class="btn-primary">Créer l'utilisateur</button>
+        </form>
+        <a class="back-link" href="{{ path('admin_users') }}">← Retour à la liste</a>
+    </div>
+</div>
+{% endblock %}

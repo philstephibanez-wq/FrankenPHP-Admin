@@ -16,6 +16,7 @@ final readonly class AdministratorUser implements UserInterface, PasswordAuthent
         private string $googleSubject,
         private ?int $mfaAuthenticatedAt = null,
         private ?string $passwordHash = null,
+        private array $accountRoles = ['ROLE_ADMIN'],
     ) {
     }
 
@@ -27,7 +28,11 @@ final readonly class AdministratorUser implements UserInterface, PasswordAuthent
     /** @return list<string> */
     public function getRoles(): array
     {
-        return $this->isMfaAuthenticated() ? ['ROLE_ADMIN'] : ['ROLE_ADMIN_PRE_MFA'];
+        if (!$this->isMfaAuthenticated()) {
+            return ['ROLE_ADMIN_PRE_MFA'];
+        }
+
+        return $this->accountRoles !== [] ? $this->accountRoles : ['ROLE_ADMIN'];
     }
 
     public function isMfaAuthenticated(): bool

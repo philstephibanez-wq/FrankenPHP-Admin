@@ -64,7 +64,7 @@ final class ProvisionAdministratorCommand extends Command
             throw new InvalidArgumentException('Un Google sub non vide de 255 caractères maximum est obligatoire.');
         }
         if ($password !== null && strlen($password) < 12) {
-            throw new InvalidArgumentException('Le mot de passe doit contenir au moins 10 caractères.');
+            throw new InvalidArgumentException('Le mot de passe doit contenir au moins 8 caractères.');
         }
 
         $existing = $subject !== '' ? $this->accounts->findByProvider('google', $subject) : null;

@@ -25,6 +25,8 @@ security:
                 failure_path: /login/failed
                 default_target_path: /admin/mfa/challenge
                 always_use_default_target_path: true
+            custom_authenticators:
+                - App\Security\ApiTokenAuthenticator
             form_login:
                 login_path: admin_login
                 check_path: /login
@@ -45,9 +47,13 @@ security:
         - { path: '^/identity/personal/logout$', roles: PUBLIC_ACCESS }
         - { path: '^/$', roles: PUBLIC_ACCESS }
         - { path: '^/register$', roles: PUBLIC_ACCESS }
+        - { path: '^/verify-email', roles: PUBLIC_ACCESS }
         - { path: '^/login(?:/failed)?$', roles: PUBLIC_ACCESS }
         - { path: '^/admin/login(?:/failed)?$', roles: PUBLIC_ACCESS }
         - { path: '^/login/oidc/start$', roles: PUBLIC_ACCESS }
         - { path: '^/oidc/callback$', roles: PUBLIC_ACCESS }
+        - { path: '^/api/', roles: ROLE_API }
         - { path: '^/admin/mfa/', roles: ROLE_ADMIN_PRE_MFA }
         - { path: '^/admin/logout$', roles: ROLE_ADMIN_PRE_MFA }
+        - { path: '^/admin/users', roles: ROLE_ADMIN }
+        - { path: '^/admin', roles: ROLE_ADMIN }

@@ -47,13 +47,14 @@
     .password-form input::placeholder { color: #7f8fa6; }
     .password-wrap { position: relative; }
     .password-wrap input { padding-right: 42px; }
-    .eye-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; padding: 4px 7px; border-radius: 6px; color: var(--login-muted); }
+    .eye-toggle { position: absolute; right: 6px; top: 4px; bottom: 4px; display: inline-flex; align-items: center; background: none; border: 0; cursor: pointer; padding: 4px 7px; border-radius: 6px; color: var(--login-muted); }
     .eye-toggle:hover { background: rgba(255,255,255,.08); color: #fff; }
     .btn-login { background: #710782; color: #f3ecfa; border: 0; border-radius: 9px; padding: 13px 20px; font-weight: 800; font-size: 15px; cursor: pointer; }
     .btn-login:hover { filter: brightness(1.1); }
     @media (max-width: 850px) { .provider-grid, .features { grid-template-columns: 1fr; } }
 </style>
 <script>
+document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.eye-toggle').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var input = document.getElementById(btn.getAttribute('data-target'));
@@ -64,6 +65,7 @@
             btn.innerHTML = show ? btn.getAttribute('data-eye-off') : btn.getAttribute('data-eye-on');
         });
     });
+});
 </script>
 
 <div class="login-wrap">
@@ -90,8 +92,8 @@
                     <div class="field">
                         <label for="login-password">Mot de passe</label>
                         <div class="password-wrap">
-                            <input id="login-password" type="password" name="_password" required minlength="10" autocomplete="current-password" placeholder="••••••••••••">
-                            <small style="color: var(--login-muted); font-size: 11px;">10 caractères minimum.</small>
+                            <input id="login-password" type="password" name="_password" required minlength="8" autocomplete="current-password" placeholder="••••••••••••">
+                            <small style="color: var(--login-muted); font-size: 11px;">8 caractères minimum.</small>
                             <button type="button" class="eye-toggle" aria-label="Afficher le mot de passe" data-target="login-password"
                                 data-eye-on='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>'
                                 data-eye-off='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5c2 0 3.7.6 5.2 1.5M22 12s-3.5 6.5-10 6.5c-2 0-3.7-.6-5.2-1.5"/><path d="m4 4 16 16"/></svg>'>
@@ -108,6 +110,9 @@
                 {% if registered %}
                     <p style="border:1px solid var(--green);background:#153d32;color:var(--green-soft);padding:10px 14px;border-radius:8px;font-size:12px;">Compte administrateur créé. Vous pouvez maintenant vous connecter.</p>
                 {% endif %}
+                {% if signup_error is defined and signup_error %}
+                    <p style="border:1px solid var(--red);background:#482929;color:#fca5a5;padding:10px 14px;border-radius:8px;font-size:12px;">{{ signup_error }}</p>
+                {% endif %}
                 <form method="post" action="{{ path('admin_signup') }}" class="password-form" autocomplete="off">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_signup') }}">
                     <div class="field">
@@ -115,27 +120,16 @@
                         <input id="signup-email" type="email" name="_email" required autocomplete="username" placeholder="admin@example.test">
                     </div>
                     <div class="field">
-                        <label for="signup-password">Mot de passe (10 caractères min.)</label>
+                        <label for="signup-password">Mot de passe (8 caractères min.)</label>
                         <div class="password-wrap">
-                            <input id="signup-password" type="password" name="_password" required minlength="10" autocomplete="new-password">
-                            <small style="color: var(--login-muted); font-size: 11px;">10 caractères minimum.</small>
+                            <input id="signup-password" type="password" name="_password" required minlength="8" autocomplete="new-password">
                             <button type="button" class="eye-toggle" aria-label="Afficher le mot de passe" data-target="signup-password"
                                 data-eye-on='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>'
                                 data-eye-off='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5c2 0 3.7.6 5.2 1.5M22 12s-3.5 6.5-10 6.5c-2 0-3.7-.6-5.2-1.5"/><path d="m4 4 16 16"/></svg>'>
                                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
                             </button>
                         </div>
-                    </div>
-                    <div class="field">
-                        <label for="signup-password-confirm">Confirmer le mot de passe</label>
-                        <div class="password-wrap">
-                            <input id="signup-password-confirm" type="password" name="_password_confirm" required minlength="10" autocomplete="new-password">
-                            <button type="button" class="eye-toggle" aria-label="Afficher le mot de passe" data-target="signup-password-confirm"
-                                data-eye-on='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>'
-                                data-eye-off='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5c2 0 3.7.6 5.2 1.5M22 12s-3.5 6.5-10 6.5c-2 0-3.7-.6-5.2-1.5"/><path d="m4 4 16 16"/></svg>'>
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
-                            </button>
-                        </div>
+                        <small style="color: var(--login-muted); font-size: 11px;">8 caractères minimum.</small>
                     </div>
                     <button type="submit" class="btn-login">Créer le compte administrateur</button>
                 </form>

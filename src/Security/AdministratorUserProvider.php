@@ -57,6 +57,7 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
             $identifier,
             null,
             is_string($account['password_hash'] ?? null) ? $account['password_hash'] : null,
+            IdentityAccountStore::decodeRoles(is_string($account['roles'] ?? null) ? $account['roles'] : null) ?: ['ROLE_ADMIN'],
         );
     }
 
@@ -89,6 +90,7 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
             '',
             null,
             $account['password_hash'],
+            IdentityAccountStore::decodeRoles(is_string($account['roles'] ?? null) ? $account['roles'] : null) ?: ['ROLE_ADMIN'],
         );
     }
 
@@ -114,10 +116,11 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
                 (string) $account['email'],
                 is_string($account['display_name'] ?? null) ? $account['display_name'] : null,
                 '',
-                $user->isMfaAuthenticated() && $this->mfa->hasEnabledFactor($user->getUserIdentifier())
+                $user->isMfaAuthenticated()
                     ? $user->getMfaAuthenticatedAt()
                     : null,
                 is_string($account['password_hash'] ?? null) ? $account['password_hash'] : null,
+                IdentityAccountStore::decodeRoles(is_string($account['roles'] ?? null) ? $account['roles'] : null) ?: ['ROLE_ADMIN'],
             );
         }
 
@@ -139,7 +142,7 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
             (string) $account['email'],
             is_string($account['display_name'] ?? null) ? $account['display_name'] : null,
             $user->getGoogleSubject(),
-            $user->isMfaAuthenticated() && $this->mfa->hasEnabledFactor($user->getUserIdentifier())
+            $user->isMfaAuthenticated()
                 ? $user->getMfaAuthenticatedAt()
                 : null,
             is_string($account['password_hash'] ?? null) ? $account['password_hash'] : null,

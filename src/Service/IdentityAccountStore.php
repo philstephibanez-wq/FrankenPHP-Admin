@@ -13,16 +13,22 @@ use RuntimeException;
 
 final class IdentityAccountStore
 {
+    private const ACCOUNT_COLUMNS = 'id, account_type, status, email, email_verified, display_name, roles, password_hash, created_at, updated_at';
+
     public function __construct(private readonly Connection $connection)
     {
     }
 
+    /**
+     * @param list<string> $roles
+     */
     public function createAccount(
         IdentityAccountType $type,
         IdentityAccountStatus $status,
         ?string $email = null,
         bool $emailVerified = false,
         ?string $displayName = null,
+        array $roles = [],
     ): string {
         if ($email !== null && (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
             throw new InvalidArgumentException('Adresse e-mail de compte invalide.');
@@ -36,6 +42,8 @@ final class IdentityAccountStore
             throw new InvalidArgumentException('Nom affiché de compte invalide.');
         }
 
+        $roles = $roles !== [] ? $roles : ($type === IdentityAccountType::ADMINISTRATOR ? ['ROLE_ADMIN'] : ['ROLE_USER']);
+
         $id = bin2hex(random_bytes(16));
         $now = $this->now();
 
@@ -46,6 +54,7 @@ final class IdentityAccountStore
             'email' => $email,
             'email_verified' => $emailVerified,
             'display_name' => $displayName,
+            'roles' => json_encode($roles),
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -94,7 +103,7 @@ final class IdentityAccountStore
         }
 
         $row = $this->connection->fetchAssociative(
-            'SELECT a.id, a.account_type, a.status, a.email, a.email_verified, a.display_name, '
+            'SELECT a.id, a.account_type, a.status, a.email, a.email_verified, a.display_name, a.roles, '
             . 'l.provider_identifier, l.provider_subject, l.provider_email, l.provider_email_verified '
             . 'FROM fpa_identity_provider_links l '
             . 'INNER JOIN fpa_identity_accounts a ON a.id = l.account_id '
@@ -110,13 +119,10 @@ final class IdentityAccountStore
      */
     public function getAccount(string $accountId): ?array
     {
-        if (preg_match('/^[a-f0-9]{32}$/D', $accountId) !== 1) {
-            throw new InvalidArgumentException('Identifiant de compte interne invalide.');
-        }
+        $this->assertAccountId($accountId);
 
         $row = $this->connection->fetchAssociative(
-            'SELECT id, account_type, status, email, email_verified, display_name, password_hash, created_at, updated_at '
-            . 'FROM fpa_identity_accounts WHERE id = ?',
+            'SELECT '.self::ACCOUNT_COLUMNS.' FROM fpa_identity_accounts WHERE id = ?',
             [$accountId],
         );
 
@@ -133,19 +139,73 @@ final class IdentityAccountStore
         }
 
         $row = $this->connection->fetchAssociative(
-            'SELECT id, account_type, status, email, email_verified, display_name, password_hash, created_at, updated_at '
-            . 'FROM fpa_identity_accounts WHERE email = ?',
+            'SELECT '.self::ACCOUNT_COLUMNS.' FROM fpa_identity_accounts WHERE email = ?',
             [$email],
         );
 
         return $row === false ? null : $row;
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function listAccounts(): array
+    {
+        return $this->connection->fetchAllAssociative(
+            'SELECT id, account_type, status, email, email_verified, display_name, roles, created_at, updated_at '
+            . 'FROM fpa_identity_accounts ORDER BY created_at ASC, id ASC',
+        );
+    }
+
+    /**
+     * @param list<string>|null $roles
+     */
+    public function updateAccount(string $accountId, ?string $displayName, ?IdentityAccountStatus $status, ?array $roles): void
+    {
+        $this->assertAccountId($accountId);
+
+        $data = ['updated_at' => $this->now()];
+        if ($displayName !== null) {
+            if ($displayName !== '' && strlen($displayName) > 200) {
+                throw new InvalidArgumentException('Nom affiché de compte invalide.');
+            }
+            $data['display_name'] = $displayName === '' ? null : $displayName;
+        }
+        if ($status !== null) {
+            $data['status'] = $status->value;
+        }
+        if ($roles !== null) {
+            $data['roles'] = json_encode(array_values($roles));
+        }
+
+        if ($this->connection->update('fpa_identity_accounts', $data, ['id' => $accountId]) === 0) {
+            throw new RuntimeException('Compte interne inconnu.');
+        }
+    }
+
+    public function deleteAccount(string $accountId): void
+    {
+        $this->assertAccountId($accountId);
+
+        $this->connection->delete('fpa_identity_provider_links', ['account_id' => $accountId]);
+        $this->connection->delete('fpa_admin_mfa_factors', ['account_id' => $accountId]);
+        $this->connection->delete('fpa_admin_mfa_recovery_codes', ['account_id' => $accountId]);
+        if ($this->connection->delete('fpa_identity_accounts', ['id' => $accountId]) === 0) {
+            throw new RuntimeException('Compte interne inconnu.');
+        }
+    }
+
+    public function countActiveAdministrators(): int
+    {
+        return (int) $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM fpa_identity_accounts WHERE account_type = ? AND status = ? AND email_verified = 1',
+            ['ADMINISTRATOR', 'ACTIVE'],
+        );
+    }
+
     public function setPasswordHash(string $accountId, string $passwordHash): void
     {
-        if (preg_match('/^[a-f0-9]{32}$/D', $accountId) !== 1) {
-            throw new InvalidArgumentException('Identifiant de compte interne invalide.');
-        }
+        $this->assertAccountId($accountId);
         if ($passwordHash === '' || strlen($passwordHash) > 255) {
             throw new InvalidArgumentException('Hash de mot de passe invalide.');
         }
@@ -161,12 +221,49 @@ final class IdentityAccountStore
         }
     }
 
+    public function setEmailVerified(string $accountId): void
+    {
+        $this->assertAccountId($accountId);
+        if ($this->connection->update('fpa_identity_accounts', ['email_verified' => true, 'updated_at' => $this->now()], ['id' => $accountId]) === 0) {
+            throw new RuntimeException('Compte interne inconnu.');
+        }
+    }
+
     public function hasAdministrator(): bool
     {
         return $this->connection->fetchOne(
-            'SELECT 1 FROM fpa_identity_accounts WHERE account_type = ? AND status = ? LIMIT 1',
+            'SELECT 1 FROM fpa_identity_accounts WHERE account_type = ? AND status = ? AND email_verified = 1 LIMIT 1',
             ['ADMINISTRATOR', 'ACTIVE'],
         ) !== false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function decodeRoles(?string $json): array
+    {
+        if ($json === null || $json === '') {
+            return [];
+        }
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+        $roles = [];
+        foreach ($decoded as $role) {
+            if (is_string($role) && preg_match('/^ROLE_[A-Z0-9_]+$/D', $role) === 1) {
+                $roles[] = $role;
+            }
+        }
+
+        return array_values(array_unique($roles));
+    }
+
+    private function assertAccountId(string $accountId): void
+    {
+        if (preg_match('/^[a-f0-9]{32}$/D', $accountId) !== 1) {
+            throw new InvalidArgumentException('Identifiant de compte interne invalide.');
+        }
     }
 
     private function now(): string

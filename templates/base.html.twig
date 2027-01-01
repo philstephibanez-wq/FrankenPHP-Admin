@@ -169,13 +169,12 @@
             <input type="search" placeholder="Rechercher un site, un hôte…" aria-label="Recherche">
         </div>
         <div class="app-actions">
-            <span class="badge env-{{ app.environment == 'prod' ? 'prod' : 'dev' }}">{{ app.environment|upper }}</span>
             <span class="badge">Session</span>
             <button class="lang" type="button"><svg width="14" height="10" viewBox="0 0 14 10" style="border-radius:2px;"><rect width="14" height="10" fill="#fff"/><rect width="4.67" height="10" fill="#002654"/><rect x="9.33" width="4.67" height="10" fill="#CE1126"/></svg> Français</button>
             {% set u = app.user %}
             <span class="user-chip" title="Compte administrateur">
-                <span class="avatar">{{ u ? (u.userIdentifier|first|upper) : 'A' }}</span>
-                <span><span class="user-name">{{ u ? u.userIdentifier : 'Admin' }}</span></span>
+                <span class="avatar">{{ u ? (u.email|first|upper) : 'A' }}</span>
+                <span><span class="user-name">{{ u ? (u.displayName ?? u.email) : 'Admin' }}</span></span>
             </span>
         </div>
     </div>
@@ -187,6 +186,10 @@
         <nav class="nav">
             <a class="{{ app.request.attributes.get('_route') in ['app_home', 'admin_dashboard'] ? 'active' }}" href="{{ path('app_home') }}">▦ &nbsp; Vue d'ensemble</a>
             <a href="#sites">◈ &nbsp; Gestion des sites</a>
+            {% if is_granted('ROLE_ADMIN') %}
+                <a class="{{ app.request.attributes.get('_route') starts with 'admin_user' ? 'active' }}" href="{{ path('admin_users') }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.6c2.6.2 4.4 1.7 5 4.4"/></svg> &nbsp; Utilisateurs</a>
+            {% endif %}
+                <a class="{{ app.request.attributes.get('_route') starts with 'admin_api_token' ? 'active' }}" href="{{ path('admin_api_tokens') }}">⚿ &nbsp; Jetons API</a>
             <a href="#server">▤ &nbsp; Serveur</a>
             <a href="#logs">◷ &nbsp; Journal</a>
             <a href="#" aria-disabled="true" style="opacity:.55; cursor:default;">🗄 &nbsp; Services BDD <span style="float:right; font-size:10px; color:var(--muted);">À venir</span></a>
