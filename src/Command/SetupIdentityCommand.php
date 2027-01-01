@@ -27,6 +27,18 @@ final class SetupIdentityCommand extends Command
     {
         $schema = $this->connection->createSchemaManager();
 
+        if ($schema->tablesExist(['fpa_identity_accounts'])
+            && !isset($schema->listTableColumns('fpa_identity_accounts')['password_hash'])
+        ) {
+            $this->connection->executeStatement('ALTER TABLE fpa_identity_accounts ADD password_hash VARCHAR(255) DEFAULT NULL');
+        }
+
+        if ($schema->tablesExist(['fpa_identity_accounts'])
+            && !isset($schema->listTableColumns('fpa_identity_accounts')['roles'])
+        ) {
+            $this->connection->executeStatement("ALTER TABLE fpa_identity_accounts ADD roles VARCHAR(255) NOT NULL DEFAULT '[\"ROLE_ADMIN\"]'");
+        }
+
         if (!$schema->tablesExist(['fpa_identity_accounts'])) {
             $accounts = new Table('fpa_identity_accounts');
             $accounts->addColumn('id', 'string', ['length' => 32]);
@@ -35,11 +47,29 @@ final class SetupIdentityCommand extends Command
             $accounts->addColumn('email', 'string', ['length' => 254, 'notnull' => false]);
             $accounts->addColumn('email_verified', 'boolean', ['default' => false]);
             $accounts->addColumn('display_name', 'string', ['length' => 200, 'notnull' => false]);
+            $accounts->addColumn('password_hash', 'string', ['length' => 255, 'notnull' => false]);
+            $accounts->addColumn('roles', 'string', ['length' => 255, 'default' => '["ROLE_ADMIN"]']);
             $accounts->addColumn('created_at', 'string', ['length' => 40]);
             $accounts->addColumn('updated_at', 'string', ['length' => 40]);
             $accounts->setPrimaryKey(['id']);
             $accounts->addIndex(['account_type', 'status'], 'idx_fpa_identity_type_status');
             $schema->createTable($accounts);
+        }
+
+        if (!$schema->tablesExist(['fpa_email_codes'])) {
+            $codes = new Table('fpa_email_codes');
+            $codes->addColumn('id', 'string', ['length' => 32]);
+            $codes->addColumn('purpose', 'string', ['length' => 32]);
+            $codes->addColumn('subject_id', 'string', ['length' => 32, 'notnull' => false]);
+            $codes->addColumn('email', 'string', ['length' => 254]);
+            $codes->addColumn('code_hash', 'string', ['length' => 255]);
+            $codes->addColumn('expires_at', 'string', ['length' => 40]);
+            $codes->addColumn('used_at', 'string', ['length' => 40, 'notnull' => false]);
+            $codes->addColumn('created_at', 'string', ['length' => 40]);
+            $codes->setPrimaryKey(['id']);
+            $codes->addIndex(['purpose', 'subject_id'], 'idx_fpa_email_codes_subject');
+            $codes->addIndex(['purpose', 'email'], 'idx_fpa_email_codes_email');
+            $schema->createTable($codes);
         }
 
         if (!$schema->tablesExist(['fpa_identity_provider_links'])) {
@@ -138,6 +168,21 @@ final class SetupIdentityCommand extends Command
             $limits->setPrimaryKey(['bucket_key']);
             $limits->addIndex(['scope', 'updated_at'], 'idx_fpa_security_rate_scope_date');
             $schema->createTable($limits);
+        }
+
+        if (!$schema->tablesExist(['fpa_api_tokens'])) {
+            $tokens = new Table('fpa_api_tokens');
+            $tokens->addColumn('id', 'string', ['length' => 32]);
+            $tokens->addColumn('name', 'string', ['length' => 100]);
+            $tokens->addColumn('token_hash', 'string', ['length' => 64]);
+            $tokens->addColumn('account_id', 'string', ['length' => 32]);
+            $tokens->addColumn('created_at', 'string', ['length' => 40]);
+            $tokens->addColumn('revoked_at', 'string', ['length' => 40, 'notnull' => false]);
+            $tokens->addColumn('last_used_at', 'string', ['length' => 40, 'notnull' => false]);
+            $tokens->setPrimaryKey(['id']);
+            $tokens->addUniqueIndex(['token_hash'], 'uniq_fpa_api_token_hash');
+            $tokens->addIndex(['account_id'], 'idx_fpa_api_tokens_account');
+            $schema->createTable($tokens);
         }
 
         (new SymfonyStyle($input, $output))->success(

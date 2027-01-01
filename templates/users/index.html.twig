@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Utilisateurs · FrankenPHP Admin{% endblock %}
+
+{% block body %}
+<style>
+    .users-wrap { padding: 26px 30px; max-width: 1100px; }
+    .users-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .users-head h1 { margin: 0; font-size: 24px; color: #f3f6fb; }
+    .users-head p { margin: 4px 0 0; color: #b9c6d8; font-size: 13.5px; }
+    .btn-primary { display: inline-block; background: #710782; color: #f3ecfa; border: 0; border-radius: 9px; padding: 11px 18px; font-weight: 800; font-size: 14px; cursor: pointer; text-decoration: none; }
+    .btn-primary:hover { filter: brightness(1.12); }
+    .alert { border-radius: 9px; padding: 11px 14px; font-size: 13.5px; margin: 0 0 16px; }
+    .alert-ok { background: rgba(34, 160, 90, .16); color: #7fe0ae; border: 1px solid rgba(34, 160, 90, .4); }
+    .alert-err { background: rgba(200, 40, 50, .16); color: #ff9aa2; border: 1px solid rgba(200, 40, 50, .45); }
+    table.users { width: 100%; border-collapse: collapse; background: rgba(18, 28, 46, .94); border: 1px solid rgba(148, 163, 184, .17); border-radius: 12px; overflow: hidden; }
+    table.users th { text-align: left; color: #8fa1b8; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; padding: 12px 14px; border-bottom: 1px solid rgba(148, 163, 184, .17); }
+    table.users td { padding: 12px 14px; color: #e6edf7; font-size: 14px; border-bottom: 1px solid rgba(148, 163, 184, .09); vertical-align: middle; }
+    table.users tr:last-child td { border-bottom: 0; }
+    .badge { display: inline-block; border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+    .badge-active { background: rgba(34, 160, 90, .18); color: #7fe0ae; }
+    .badge-suspended { background: rgba(230, 160, 30, .18); color: #ffcf7d; }
+    .badge-other { background: rgba(148, 163, 184, .18); color: #b9c6d8; }
+    .badge-admin { background: rgba(113, 7, 130, .35); color: #e3d5f5; margin-right: 4px; }
+    .badge-user { background: rgba(148, 163, 184, .18); color: #b9c6d8; }
+    .row-actions form { display: inline-block; margin-left: 6px; }
+    .btn-mini { background: none; border: 1px solid rgba(148, 163, 184, .35); color: #c9d4e4; border-radius: 7px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .btn-mini:hover { border-color: #710782; color: #fff; }
+    .btn-mini.danger:hover { border-color: #c82832; color: #ff9aa2; }
+    .muted { color: #8fa1b8; font-size: 12.5px; }
+</style>
+<div class="users-wrap">
+    <div class="users-head">
+        <div>
+            <h1>Utilisateurs</h1>
+            <p>Comptes d'accès à la console et leurs rôles (ACL).</p>
+        </div>
+        <a class="btn-primary" href="{{ path('admin_users_new') }}">+ Nouvel utilisateur</a>
+    </div>
+    {% if created %}<p class="alert alert-ok">Utilisateur créé avec succès.</p>{% endif %}
+    {% if notice %}<p class="alert alert-ok">{{ notice }}</p>{% endif %}
+    {% if error %}<p class="alert alert-err" role="alert">{{ error }}</p>{% endif %}
+    <table class="users">
+        <thead>
+            <tr><th>E-mail</th><th>Nom affiché</th><th>Statut</th><th>Rôles</th><th>Créé le</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+        {% for account in accounts %}
+            <tr>
+                <td>{{ account.email ?? '—' }}{% if account.id == current_id %} <span class="muted">(vous)</span>{% endif %}</td>
+                <td>{{ account.display_name ?? '—' }}</td>
+                <td>
+                    {% if account.status == 'ACTIVE' %}<span class="badge badge-active">Actif</span>
+                    {% elseif account.status == 'SUSPENDED' %}<span class="badge badge-suspended">Suspendu</span>
+                    {% else %}<span class="badge badge-other">{{ account.status }}</span>{% endif %}
+                </td>
+                <td>
+                    {% for role in account.roles_list %}
+                        <span class="badge {{ role == 'ROLE_ADMIN' ? 'badge-admin' : 'badge-user' }}">{{ role }}</span>
+                    {% else %}
+                        <span class="muted">—</span>
+                    {% endfor %}
+                </td>
+                <td class="muted">{{ account.created_at|slice(0, 10) }}</td>
+                <td class="row-actions">
+                    {% if account.id != current_id %}
+                        <form method="post" action="{{ path('admin_users_toggle', { id: account.id }) }}">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_user_toggle_' ~ account.id) }}">
+                            <button type="submit" class="btn-mini">{{ account.status == 'ACTIVE' ? 'Suspendre' : 'Réactiver' }}</button>
+                        </form>
+                        <form method="post" action="{{ path('admin_users_delete', { id: account.id }) }}" onsubmit="return confirm('Supprimer définitivement ce compte ?');">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_user_delete_' ~ account.id) }}">
+                            <button type="submit" class="btn-mini danger">Supprimer</button>
+                        </form>
+                    {% else %}
+                        <span class="muted">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6" class="muted">Aucun compte.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

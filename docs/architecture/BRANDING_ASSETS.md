@@ -33,3 +33,63 @@ Après modification des ressources ou de leurs références :
 2. vérifier l'affichage du logo dans la navigation et sur la page de connexion ;
 3. vérifier le chargement du favicon dans le navigateur ;
 4. exécuter les contrôles applicatifs disponibles et vérifier le rendu sur les tailles d'écran prises en charge.
+
+## Charte graphique de l'interface (v0.1.0.F0a2)
+
+L'interface d'administration adopte une présentation inspirée d'EZScore :
+en-tête pleine largeur façon application, panneau de navigation à gauche, contenu à droite.
+
+### Structure
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ app-header : burger · logo + nom + version · recherche ·      │
+│              badge env (DEV/PROD) · Session · langue · user     │
+├──────────────┬───────────────────────────────────────────────────┤
+│ sidebar      │ main (contenu des pages)                        │
+│  - logo      │                                                   │
+│  - menus     │                                                   │
+└──────────────┴───────────────────────────────────────────────────┘
+```
+
+La page de connexion (`security/admin_login.html.twig`) masque le header et la sidebar.
+
+### Jetons (CSS custom properties dans `templates/base.html.twig`)
+
+| Jeton | Valeur | Usage |
+|---|---|---|
+| `--bg` | `#0f1419` | fond de page |
+| `--header-bg` | `#710782` | barre d'en-tête (violet profond) |
+| `--header-border` | `#4e0559` | liseré du header |
+| `--sidebar` | `#0a1017` | panneau gauche |
+| `--panel` | `#141e28` | cartes / panneaux |
+| `--border` | `#293745` | bordures |
+| `--text` | `#eff4fa` | texte principal |
+| `--muted` | `#9daab8` | texte secondaire |
+| `--green` | `#16a34a` | accent / succès |
+| `--blue` | `#5798ef` | accent liens/actions |
+| `--badge` | `#17384b` | badges header |
+
+### Règles
+
+- Police : `system-ui` pour le contenu, `Arial / Segoe UI` pour le header (cohérence EZScore).
+- La version affichée dans le header provient de la variable d'env `APP_VERSION` (doit suivre le fichier `VERSION`).
+- Aucun logo ni couleur ne doit être modifié sans mettre à jour ce document et `CHANGELOG.md`.
+
+## Charte générale (validée le 2026-12-28)
+
+### Identité
+- Couple **bleu nuit / violet-magenta** (`#710782`) adapté à FrankenPHP.
+- Structure : sidebar organisée (Administration / Compte) + barre supérieure utile (recherche, badge env, langue, contexte).
+- Libellés en français, propres et explicites.
+
+### Règles de contraste & état
+- Badge de version : **texte blanc sur fond sombre semi-transparent** `rgba(0,0,0,.28)`.
+- Navigation : l'entrée active reflète la vue courante (ex. « Se connecter » active sur `/login`) ; ne jamais laisser « Vue d'ensemble » active ailleurs.
+- Le **vert vif est réservé aux statuts positifs/serveur** ; le violet `#710782` est la couleur d'action (boutons, liens actifs).
+
+### Mise en page
+- Carte centrale du login et zone principale en **pleine largeur, aucune marge** (width: 100%, padding: 0).
+- En premier démarrage (aucun admin), les cartes SSO inactives sont **atténuées** (opacité réduite).
+- Placeholders lisibles (gris clair), et **indication visuelle de la règle des 10 caractères** sous le champ mot de passe.
+- Séparation sidebar/contenu adoucie (bordure discrète, fond sidebar `#0d141c`).

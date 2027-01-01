@@ -63,17 +63,10 @@ try {
         new ExternalIdentity('google', 'google-http-mfa-subject', 'admin@example.test', true),
     );
 
-    $mfa = $container->get(AdministratorMfaService::class);
-    $enrollment = $mfa->beginEnrollment($accountId);
-    parse_str((string) parse_url($enrollment['otpauth_uri'], PHP_URL_QUERY), $query);
-    $secret = is_string($query['secret'] ?? null) ? $query['secret'] : '';
-    if ($secret === '') {
-        throw new RuntimeException('Secret TOTP de test absent.');
-    }
-
-    $enrollmentCode = thisTotp($secret, intdiv(time(), 30));
-    if (!$mfa->confirmEnrollment($accountId, $enrollmentCode)) {
-        throw new RuntimeException('Enrôlement TOTP de test refusé.');
+    $emailCodes = $container->get(App\Service\EmailCodeService::class);
+    $mfaCode = $emailCodes->issue('mfa', $accountId, 'admin@example.test', 'double authentification');
+    if (preg_match('/^[0-9]{6}$/D', $mfaCode) !== 1) {
+        throw new RuntimeException('Code MFA de test mal formé.');
     }
 
     $session = new Session(new MockArraySessionStorage());
@@ -131,16 +124,37 @@ try {
         ));
     }
 
-    $challengeCode = thisTotp($secret, intdiv(time(), 30) + 1);
+    $wrongCode = $mfaCode === '000000' ? '000001' : '000000';
+    $rejected = $httpRequest('POST', '/admin/mfa/challenge', [
+        '_token' => $csrfToken,
+        'code' => $wrongCode,
+    ]);
+    if ($rejected->getStatusCode() !== Response::HTTP_UNAUTHORIZED) {
+        throw new RuntimeException(sprintf(
+            'Un mauvais code MFA doit être refusé (HTTP %d).',
+            $rejected->getStatusCode(),
+        ));
+    }
+
+    $resendLimited = $httpRequest('POST', '/admin/mfa/resend-code', [
+        '_csrf_token' => 'invalid',
+    ]);
+    if ($resendLimited->getStatusCode() !== Response::HTTP_FORBIDDEN) {
+        throw new RuntimeException(sprintf(
+            'Un renvoi de code sans CSRF valide doit être refusé (HTTP %d).',
+            $resendLimited->getStatusCode(),
+        ));
+    }
+
     $verified = $httpRequest('POST', '/admin/mfa/challenge', [
         '_token' => $csrfToken,
-        'code' => $challengeCode,
+        'code' => $mfaCode,
     ]);
     if ($verified->getStatusCode() !== Response::HTTP_FOUND
-        || $verified->headers->get('Location') !== '/'
+        || $verified->headers->get('Location') !== '/admin'
     ) {
         throw new RuntimeException(sprintf(
-            'La validation TOTP doit élever la session puis rediriger vers le dashboard (HTTP %d).',
+            'La validation du code e-mail doit élever la session puis rediriger vers le dashboard (HTTP %d).',
             $verified->getStatusCode(),
         ));
     }
@@ -159,7 +173,7 @@ try {
 
     $postMfaChallenge = $httpRequest('GET', '/admin/mfa/challenge');
     if ($postMfaChallenge->getStatusCode() !== Response::HTTP_FOUND
-        || $postMfaChallenge->headers->get('Location') !== '/'
+        || $postMfaChallenge->headers->get('Location') !== '/admin'
     ) {
         throw new RuntimeException('Une session MFA élevée doit quitter le challenge.');
     }
@@ -184,7 +198,7 @@ try {
         ));
     }
 
-    fwrite(STDOUT, "Tests HTTP MFA administrateur réussis : session pré-MFA, CSRF, validation TOTP, rotation de session, élévation et expiration. L’échange OIDC externe n’est pas simulé.\n");
+    fwrite(STDOUT, "Tests HTTP MFA administrateur réussis : session pré-MFA, CSRF, validation par code e-mail, rotation de session, élévation et expiration. L’échange OIDC externe n’est pas simulé.\n");
 } finally {
     $kernel->shutdown();
 }

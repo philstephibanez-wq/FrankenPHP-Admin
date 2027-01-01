@@ -106,3 +106,9 @@ Ces services sont prêts à être appelés depuis les flux d'authentification et
 - Les notifications sont transactionnelles ; aucune liste marketing ni mécanisme de désabonnement de campagne n'est créé.
 - Aucun fournisseur SMS n'est ajouté.
 - Aucun test de livraison réelle n'est revendiqué sans un SMTP de test configuré.
+
+
+## Transport (2026-12-28)
+Le mailing transactionnel part en **SMTP direct** (`MAILER_DSN`), jamais via une redirection Cloudflare.
+En dev local, utiliser un catcher (Mailpit/MailHog) : `MAILER_DSN="smtp://127.0.0.1:1025"`.
+Bouton « Renvoyer l'e-mail de vérification » sur la page MFA : `POST /admin/mfa/resend-email`.

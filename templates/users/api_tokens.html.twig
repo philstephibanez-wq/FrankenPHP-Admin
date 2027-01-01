@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Jetons API · FrankenPHP Admin{% endblock %}
+
+{% block body %}
+<style>
+    .wrap { padding: 26px 30px; max-width: 1000px; }
+    .head { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+    .head h1 { margin:0; font-size:24px; color:#f3f6fb; }
+    .head p { margin:4px 0 0; color:#b9c6d8; font-size:13.5px; }
+    .alert { border-radius:9px; padding:11px 14px; font-size:13.5px; margin:0 0 16px; }
+    .alert-ok { background:rgba(34,160,90,.16); color:#7fe0ae; border:1px solid rgba(34,160,90,.4); }
+    .alert-err { background:rgba(200,40,50,.16); color:#ff9aa2; border:1px solid rgba(200,40,50,.45); }
+    .token-box { background:#0d1626; border:1px solid #710782; border-radius:9px; padding:12px 14px; font-family:monospace; font-size:14px; color:#e3d5f5; word-break:break-all; margin-bottom:16px; }
+    table.t { width:100%; border-collapse:collapse; background:rgba(18,28,46,.94); border:1px solid rgba(148,163,184,.17); border-radius:12px; overflow:hidden; }
+    table.t th { text-align:left; color:#8fa1b8; font-size:11px; text-transform:uppercase; letter-spacing:1px; padding:12px 14px; border-bottom:1px solid rgba(148,163,184,.17); }
+    table.t td { padding:12px 14px; color:#e6edf7; font-size:14px; border-bottom:1px solid rgba(148,163,184,.09); }
+    .badge { display:inline-block; border-radius:20px; padding:3px 10px; font-size:12px; font-weight:700; }
+    .badge-on { background:rgba(34,160,90,.18); color:#7fe0ae; }
+    .badge-off { background:rgba(200,40,50,.18); color:#ff9aa2; }
+    .btn-mini { background:none; border:1px solid rgba(148,163,184,.35); color:#c9d4e4; border-radius:7px; padding:6px 12px; font-size:12.5px; cursor:pointer; }
+    .btn-mini.danger:hover { border-color:#c82832; color:#ff9aa2; }
+    .btn-primary { background:#710782; color:#f3ecfa; border:0; border-radius:9px; padding:11px 18px; font-weight:800; font-size:14px; cursor:pointer; }
+    .muted { color:#8fa1b8; font-size:12.5px; }
+    .panel { background:rgba(18,28,46,.94); border:1px solid rgba(148,163,184,.17); border-radius:12px; padding:18px; margin-bottom:18px; }
+    .panel input[type=text] { width:100%; box-sizing:border-box; background:#0d1626; border:1px solid rgba(148,163,184,.25); border-radius:9px; padding:11px 14px; color:#f3f6fb; font-size:14px; }
+    label { display:block; color:#b9c6d8; font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:7px; }
+</style>
+<div class="wrap">
+    <div class="head">
+        <div>
+            <h1>Jetons API</h1>
+            <p>Accès REST à <code>/api/v1/*</code> via <code>Authorization: Bearer &lt;token&gt;</code> (utilisé par le futur module Webmin).</p>
+        </div>
+    </div>
+    {% if notice %}<p class="alert alert-ok">{{ notice }}</p>{% endif %}
+    {% if error %}<p class="alert alert-err" role="alert">{{ error }}</p>{% endif %}
+    {% if new_token %}
+        <p class="alert alert-ok">Nouveau jeton « {{ new_token_name }} » — <strong>copiez-le maintenant, il ne sera plus jamais affiché :</strong></p>
+        <div class="token-box">{{ new_token }}</div>
+    {% endif %}
+    <div class="panel">
+        <form method="post" action="{{ path('admin_api_tokens_create') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_api_token_create') }}">
+            <label for="_name">Nom du jeton (ex. « module-webmin »)</label>
+            <input id="_name" name="_name" type="text" required maxlength="100" placeholder="module-webmin">
+            <button type="submit" class="btn-primary" style="margin-top:14px">Créer un jeton</button>
+        </form>
+    </div>
+    <table class="t">
+        <thead><tr><th>Nom</th><th>Créé le</th><th>Dernière utilisation</th><th>État</th><th></th></tr></thead>
+        <tbody>
+        {% for token in tokens %}
+            <tr>
+                <td>{{ token.name }}</td>
+                <td class="muted">{{ token.created_at|slice(0,19) }}</td>
+                <td class="muted">{{ token.last_used_at ? token.last_used_at|slice(0,19) : '—' }}</td>
+                <td>{% if token.revoked_at %}<span class="badge badge-off">Révoqué</span>{% else %}<span class="badge badge-on">Actif</span>{% endif %}</td>
+                <td>
+                    {% if not token.revoked_at %}
+                    <form method="post" action="{{ path('admin_api_tokens_revoke', { id: token.id }) }}" onsubmit="return confirm('Révoquer ce jeton ?');">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_api_token_revoke_' ~ token.id) }}">
+                        <button type="submit" class="btn-mini danger">Révoquer</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="muted">Aucun jeton.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

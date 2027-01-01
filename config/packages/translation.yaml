@@ -1,7 +1,32 @@
 framework:
-    default_locale: fr
-    enabled_locales: ['fr', 'en']
+    default_locale: fr_FR
+    # 24 langues officielles de l'UE (ISO 639-1 + ISO 3166-1 alpha-2)
+    enabled_locales:
+        - bg_BG
+        - hr_HR
+        - cs_CZ
+        - da_DK
+        - nl_NL
+        - en_GB
+        - et_EE
+        - fi_FI
+        - fr_FR
+        - de_DE
+        - el_GR
+        - hu_HU
+        - ga_IE
+        - it_IT
+        - lv_LV
+        - lt_LT
+        - mt_MT
+        - pl_PL
+        - pt_PT
+        - ro_RO
+        - sk_SK
+        - sl_SI
+        - es_ES
+        - sv_SE
 
     translator:
         default_path: '%kernel.project_dir%/translations'
-        fallbacks: ['fr']
+        fallbacks: ['fr_FR', 'en_GB']

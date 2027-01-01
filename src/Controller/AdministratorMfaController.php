@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Security\AdministratorMfaService;
 use App\Security\AdministratorUser;
 use App\Security\SecurityAuditLogger;
+use App\Service\EmailCodeService;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,13 +19,17 @@ use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
 
+/**
+ * Double authentification par code à 6 chiffres envoyé par e-mail à chaque
+ * connexion (valable 10 minutes, usage unique, renvoi rate-limité à 60 s).
+ */
 final readonly class AdministratorMfaController
 {
     private const CHALLENGE_CSRF_ID = 'admin_mfa_challenge';
-    private const ENROLLMENT_CSRF_ID = 'admin_mfa_enrollment';
+    private const RESEND_CSRF_ID = 'mfa_resend_code';
 
     public function __construct(
-        private AdministratorMfaService $mfa,
+        private EmailCodeService $emailCodes,
         private SecurityAuditLogger $audit,
         private TokenStorageInterface $tokenStorage,
         private CsrfTokenManagerInterface $csrf,
@@ -35,20 +39,20 @@ final readonly class AdministratorMfaController
     }
 
     #[Route('/admin/mfa/challenge', name: 'admin_mfa_challenge', methods: ['GET'])]
-    public function challenge(): Response
+    public function challenge(Request $request): Response
     {
         $user = $this->administrator();
         if ($user->isMfaAuthenticated()) {
             return new RedirectResponse($this->urlGenerator->generate('admin_dashboard'));
         }
-        if (!$this->mfa->hasEnabledFactor($user->getUserIdentifier())) {
-            return new RedirectResponse($this->urlGenerator->generate('admin_mfa_enroll'));
+
+        try {
+            $this->emailCodes->issue('mfa', $user->getUserIdentifier(), $user->getEmail(), 'double authentification');
+        } catch (\RuntimeException) {
+            // Rate-limit : le code précédent est encore valable 10 minutes.
         }
 
-        return new Response($this->twig->render('security/admin_mfa_challenge.html.twig', [
-            'csrf_token' => $this->csrf->getToken(self::CHALLENGE_CSRF_ID)->getValue(),
-            'error' => null,
-        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store']);
+        return $this->renderChallenge($request, $user, null, Response::HTTP_OK);
     }
 
     #[Route('/admin/mfa/challenge', name: 'admin_mfa_challenge_submit', methods: ['POST'])]
@@ -62,17 +66,12 @@ final readonly class AdministratorMfaController
             throw new AccessDeniedException('Jeton CSRF MFA invalide.');
         }
 
-        $code = strtoupper(trim((string) $request->request->get('code', '')));
-        $factor = preg_match('/^[0-9]{6}$/D', $code) === 1 ? 'totp' : 'recovery_code';
-        $valid = $factor === 'totp'
-            ? $this->mfa->verifyCode($user->getUserIdentifier(), $code)
-            : $this->mfa->consumeRecoveryCode($user->getUserIdentifier(), $code);
+        $code = trim((string) $request->request->get('code', ''));
+        $valid = preg_match('/^[0-9]{6}$/D', $code) === 1
+            && $this->emailCodes->verify('mfa', $user->getUserIdentifier(), $user->getEmail(), $code);
 
         if (!$valid) {
-            return new Response($this->twig->render('security/admin_mfa_challenge.html.twig', [
-                'csrf_token' => $this->csrf->getToken(self::CHALLENGE_CSRF_ID)->getValue(),
-                'error' => 'Code invalide, déjà utilisé ou temporairement bloqué.',
-            ]), Response::HTTP_UNAUTHORIZED, ['Cache-Control' => 'no-store']);
+            return $this->renderChallenge($request, $user, 'Code invalide, expiré ou déjà utilisé.', Response::HTTP_UNAUTHORIZED);
         }
 
         $authenticatedUser = new AdministratorUser(
@@ -88,82 +87,58 @@ final readonly class AdministratorMfaController
             'main',
             $authenticatedUser->getRoles(),
         ));
-        $this->audit->record($user->getUserIdentifier(), 'admin.authentication.mfa.completed', ['factor' => $factor]);
+        $this->audit->record($user->getUserIdentifier(), 'admin.authentication.mfa.completed', ['factor' => 'email_code']);
 
         return new RedirectResponse($this->urlGenerator->generate('admin_dashboard'));
     }
 
-    #[Route('/admin/mfa/enroll', name: 'admin_mfa_enroll', methods: ['GET'])]
-    public function enroll(): Response
+    #[Route('/admin/mfa/resend-code', name: 'admin_mfa_resend_code', methods: ['POST'])]
+    public function resendCode(Request $request): Response
     {
         $user = $this->administrator();
-        if ($this->mfa->hasEnabledFactor($user->getUserIdentifier())) {
-            return new RedirectResponse($this->urlGenerator->generate('admin_mfa_challenge'));
+        if (!$this->csrf->isTokenValid(new CsrfToken(self::RESEND_CSRF_ID, (string) $request->request->get('_csrf_token', '')))) {
+            throw new AccessDeniedException('Jeton CSRF invalide.');
         }
 
-        $enrollment = $this->mfa->beginEnrollment($user->getUserIdentifier());
+        try {
+            $this->emailCodes->issue('mfa', $user->getUserIdentifier(), $user->getEmail(), 'double authentification');
+            $this->audit->record($user->getUserIdentifier(), 'admin.mfa.code.resent', ['result' => 'success']);
 
-        return new Response($this->twig->render('security/admin_mfa_enroll.html.twig', [
-            'secret' => $enrollment['secret'],
-            'otpauth_uri' => $enrollment['otpauth_uri'],
-            'csrf_token' => $this->csrf->getToken(self::ENROLLMENT_CSRF_ID)->getValue(),
-        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store']);
+            return new RedirectResponse($this->urlGenerator->generate('admin_mfa_challenge').'?sent=1');
+        } catch (\RuntimeException $e) {
+            $this->audit->record($user->getUserIdentifier(), 'admin.mfa.code.resent', ['result' => 'rate_limited']);
+
+            return new RedirectResponse($this->urlGenerator->generate('admin_mfa_challenge').'?error='.urlencode($e->getMessage()));
+        }
     }
 
-    #[Route('/admin/mfa/enroll/confirm', name: 'admin_mfa_enroll_confirm', methods: ['POST'])]
-    public function confirmEnrollment(Request $request): Response
+    private function renderChallenge(Request $request, AdministratorUser $user, ?string $error, int $status): Response
     {
-        $user = $this->administrator();
-        if (!$this->csrf->isTokenValid(new CsrfToken(
-            self::ENROLLMENT_CSRF_ID,
-            (string) $request->request->get('_token', ''),
-        ))) {
-            throw new AccessDeniedException('Jeton CSRF enrôlement MFA invalide.');
-        }
-
-        $code = trim((string) $request->request->get('code', ''));
-        if (!$this->mfa->confirmEnrollment($user->getUserIdentifier(), $code)) {
-            return new RedirectResponse($this->urlGenerator->generate('admin_mfa_enroll'));
-        }
-
-        $recoveryCodes = $this->mfa->regenerateRecoveryCodes($user->getUserIdentifier());
-
-        return new Response($this->twig->render('security/admin_mfa_recovery_codes.html.twig', [
-            'recovery_codes' => $recoveryCodes,
-        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store']);
+        return new Response($this->twig->render('security/admin_mfa_challenge.html.twig', [
+            'csrf_token' => $this->csrf->getToken(self::CHALLENGE_CSRF_ID)->getValue(),
+            'resend_csrf' => $this->csrf->getToken(self::RESEND_CSRF_ID)->getValue(),
+            'error' => $error,
+            'email' => self::maskEmail($user->getEmail()),
+            'sent' => $request->query->getBoolean('sent'),
+            'resend_error' => (string) $request->query->get('error', ''),
+        ]), $status, ['Cache-Control' => 'no-store, private']);
     }
 
-    #[Route('/admin/mfa/recovery/regenerate', name: 'admin_mfa_recovery_regenerate', methods: ['POST'])]
-    public function regenerateRecoveryCodes(Request $request): Response
+    private static function maskEmail(string $email): string
     {
-        $user = $this->administrator();
-        if (!$user->isMfaAuthenticated()) {
-            throw new AccessDeniedException('Une session MFA administrateur est obligatoire.');
-        }
-        if (!$this->csrf->isTokenValid(new CsrfToken(
-            'admin_mfa_recovery_regenerate',
-            (string) $request->request->get('_token', ''),
-        ))) {
-            throw new AccessDeniedException('Jeton CSRF de régénération invalide.');
+        $at = strpos($email, '@');
+        if ($at === false || $at < 2) {
+            return '***'.substr($email, -4);
         }
 
-        $code = trim((string) $request->request->get('code', ''));
-        if (!$this->mfa->verifyCode($user->getUserIdentifier(), $code)) {
-            throw new AccessDeniedException('Une nouvelle validation TOTP est obligatoire.');
-        }
-
-        $recoveryCodes = $this->mfa->regenerateRecoveryCodes($user->getUserIdentifier());
-
-        return new Response($this->twig->render('security/admin_mfa_recovery_codes.html.twig', [
-            'recovery_codes' => $recoveryCodes,
-        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store']);
+        return substr($email, 0, 1).'***'.substr($email, $at);
     }
 
     private function administrator(): AdministratorUser
     {
         $user = $this->tokenStorage->getToken()?->getUser();
         if (!$user instanceof AdministratorUser) {
-            throw new AccessDeniedException('Une identité administrateur Google est obligatoire.');
+            throw new AccessDeniedException('Une identité administrateur est obligatoire.');
         }
 
         return $user;

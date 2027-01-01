@@ -11,7 +11,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class DashboardController extends AbstractController
 {
-    #[Route('/', name: 'admin_dashboard', methods: ['GET'])]
+    #[Route('/admin', name: 'admin_dashboard', methods: ['GET'])]
     public function index(DashboardViewService $dashboardView): Response
     {
         $response = $this->render('dashboard/index.html.twig', $dashboardView->build());
