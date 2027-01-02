@@ -11,7 +11,11 @@
     .alert { border-radius:9px; padding:11px 14px; font-size:13.5px; margin:0 0 16px; }
     .alert-ok { background:rgba(34,160,90,.16); color:#7fe0ae; border:1px solid rgba(34,160,90,.4); }
     .alert-err { background:rgba(200,40,50,.16); color:#ff9aa2; border:1px solid rgba(200,40,50,.45); }
-    .token-box { background:#0d1626; border:1px solid #710782; border-radius:9px; padding:12px 14px; font-family:monospace; font-size:14px; color:#e3d5f5; word-break:break-all; margin-bottom:16px; }
+    .token-box { background:#0d1626; border:1px solid #8b5fb8; border-radius:9px; padding:12px 14px; font-family:monospace; font-size:14px; color:#e3d5f5; word-break:break-all; }
+    .token-row { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+    .token-row .token-box { flex:1; min-width:0; }
+    .copy-btn { flex:0 0 38px; width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center; background:rgba(255,255,255,.06); border:1px solid rgba(148,163,184,.35); border-radius:9px; cursor:pointer; color:#c9d4e4; padding:0; }
+    .copy-btn:hover { border-color:#8b5fb8; color:#fff; background:rgba(167,139,250,.25); }
     table.t { width:100%; border-collapse:collapse; background:rgba(18,28,46,.94); border:1px solid rgba(148,163,184,.17); border-radius:12px; overflow:hidden; }
     table.t th { text-align:left; color:#8fa1b8; font-size:11px; text-transform:uppercase; letter-spacing:1px; padding:12px 14px; border-bottom:1px solid rgba(148,163,184,.17); }
     table.t td { padding:12px 14px; color:#e6edf7; font-size:14px; border-bottom:1px solid rgba(148,163,184,.09); }
@@ -20,7 +24,7 @@
     .badge-off { background:rgba(200,40,50,.18); color:#ff9aa2; }
     .btn-mini { background:none; border:1px solid rgba(148,163,184,.35); color:#c9d4e4; border-radius:7px; padding:6px 12px; font-size:12.5px; cursor:pointer; }
     .btn-mini.danger:hover { border-color:#c82832; color:#ff9aa2; }
-    .btn-primary { background:#710782; color:#f3ecfa; border:0; border-radius:9px; padding:11px 18px; font-weight:800; font-size:14px; cursor:pointer; }
+    .btn-primary { background:#8b5fb8; color:#f3ecfa; border:0; border-radius:9px; padding:11px 18px; font-weight:800; font-size:14px; cursor:pointer; }
     .muted { color:#8fa1b8; font-size:12.5px; }
     .panel { background:rgba(18,28,46,.94); border:1px solid rgba(148,163,184,.17); border-radius:12px; padding:18px; margin-bottom:18px; }
     .panel input[type=text] { width:100%; box-sizing:border-box; background:#0d1626; border:1px solid rgba(148,163,184,.25); border-radius:9px; padding:11px 14px; color:#f3f6fb; font-size:14px; }
@@ -37,7 +41,36 @@
     {% if error %}<p class="alert alert-err" role="alert">{{ error }}</p>{% endif %}
     {% if new_token %}
         <p class="alert alert-ok">Nouveau jeton « {{ new_token_name }} » — <strong>copiez-le maintenant, il ne sera plus jamais affiché :</strong></p>
-        <div class="token-box">{{ new_token }}</div>
+        <div class="token-row">
+            <div class="token-box" id="new-token-box">{{ new_token|slice(0, 8) }}••••••••{{ new_token|slice(-4) }}</div>
+            <button type="button" id="copy-token-btn" class="copy-btn" data-token="{{ new_token }}" title="Copier dans le presse-papiers" aria-label="Copier dans le presse-papiers">
+                <svg id="copy-icon-default" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <svg id="copy-icon-ok" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7fe0ae" stroke-width="2.2" style="display:none;"><path d="m5 13 4 4L19 7"/></svg>
+            </button>
+        </div>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            $('#copy-token-btn').on('click', function () {
+                var text = $(this).data('token');
+                var done = function () {
+                    $('#copy-icon-default').hide();
+                    $('#copy-icon-ok').show();
+                    setTimeout(function () { $('#copy-icon-ok').hide(); $('#copy-icon-default').show(); }, 2000);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(done, done);
+                } else {
+                    var range = document.createRange();
+                    range.selectNodeContents(document.getElementById('new-token-box'));
+                    var sel = window.getSelection();
+                    sel.removeAllRanges(); sel.addRange(range);
+                    document.execCommand('copy');
+                    sel.removeAllRanges();
+                    done();
+                }
+            });
+        });
+        </script>
     {% endif %}
     <div class="panel">
         <form method="post" action="{{ path('admin_api_tokens_create') }}">

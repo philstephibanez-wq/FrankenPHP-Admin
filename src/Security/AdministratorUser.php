@@ -29,7 +29,13 @@ final readonly class AdministratorUser implements UserInterface, PasswordAuthent
     public function getRoles(): array
     {
         if (!$this->isMfaAuthenticated()) {
-            return ['ROLE_ADMIN_PRE_MFA'];
+            // Un jeton API (ROLE_API) n'est pas soumis à la MFA : on le laisse passer.
+            $apiRoles = array_values(array_filter(
+                $this->accountRoles,
+                static fn (string $role): bool => $role === 'ROLE_API',
+            ));
+
+            return $apiRoles !== [] ? $apiRoles : ['ROLE_ADMIN_PRE_MFA'];
         }
 
         return $this->accountRoles !== [] ? $this->accountRoles : ['ROLE_ADMIN'];

@@ -28,13 +28,15 @@ final class ApiTokenController extends AbstractController
     #[Route('', name: 'admin_api_tokens', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        return new Response($this->render('users/api_tokens.html.twig', [
+        $response = $this->render('users/api_tokens.html.twig', [
             'tokens' => $this->tokens->listTokens(),
             'new_token' => (string) $request->getSession()->get('new_api_token', ''),
             'new_token_name' => (string) $request->getSession()->get('new_api_token_name', ''),
             'notice' => (string) $request->query->get('notice', ''),
             'error' => (string) $request->query->get('error', ''),
-        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store, private']);
+        ]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+        return $response;
     }
 
     #[Route('/create', name: 'admin_api_tokens_create', methods: ['POST'])]

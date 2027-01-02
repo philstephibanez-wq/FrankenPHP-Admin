@@ -42,21 +42,25 @@ final class UserController extends AbstractController
             $this->accounts->listAccounts(),
         );
 
-        return new Response($this->render('users/index.html.twig', [
+        $response = $this->render('users/index.html.twig', [
             'accounts' => $accounts,
             'current_id' => $current instanceof AdministratorUser ? $current->getUserIdentifier() : null,
             'created' => $request->query->getBoolean('created'),
             'notice' => (string) $request->query->get('notice', ''),
             'error' => (string) $request->query->get('error', ''),
-        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store, private']);
+        ]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+        return $response;
     }
 
     #[Route('/new', name: 'admin_users_new', methods: ['GET'])]
     public function new(Request $request): Response
     {
-        return new Response($this->render('users/new.html.twig', [
+        $response = $this->render('users/new.html.twig', [
             'error' => (string) $request->query->get('error', ''),
-        ]), Response::HTTP_OK, ['Cache-Control' => 'no-store, private']);
+        ]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+        return $response;
     }
 
     #[Route('/new', name: 'admin_users_create', methods: ['POST'])]
