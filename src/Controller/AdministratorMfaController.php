@@ -47,7 +47,7 @@ final readonly class AdministratorMfaController
         }
 
         try {
-            $this->emailCodes->issue('mfa', $user->getUserIdentifier(), $user->getEmail(), 'double authentification');
+            $this->emailCodes->issue('mfa', $user->getUserIdentifier(), $user->getEmail(), 'double authentification', $request->getLocale());
         } catch (\RuntimeException) {
             // Rate-limit : le code précédent est encore valable 10 minutes.
         }
@@ -101,7 +101,7 @@ final readonly class AdministratorMfaController
         }
 
         try {
-            $this->emailCodes->issue('mfa', $user->getUserIdentifier(), $user->getEmail(), 'double authentification');
+            $this->emailCodes->issue('mfa', $user->getUserIdentifier(), $user->getEmail(), 'double authentification', $request->getLocale());
             $this->audit->record($user->getUserIdentifier(), 'admin.mfa.code.resent', ['result' => 'success']);
 
             return new RedirectResponse($this->urlGenerator->generate('admin_mfa_challenge').'?sent=1');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security;
 
 use App\Service\IdentityAccountStore;
+use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\AttributesBasedUserProviderInterface;
@@ -26,8 +27,8 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
             return $this->loadFromGoogleSubject($identifier, $attributes);
         }
 
-        // Flux natif (form_login) : l'identifiant est l'e-mail du compte administrateur.
-        return $this->loadFromEmail($identifier);
+        // Flux natif (form_login) : l'identifiant est l'e-mail OU le nom d'utilisateur du compte.
+        return $this->loadFromIdentifier($identifier);
     }
 
     private function loadFromGoogleSubject(string $identifier, array $attributes): UserInterface
@@ -61,26 +62,39 @@ final readonly class AdministratorUserProvider implements AttributesBasedUserPro
         );
     }
 
-    private function loadFromEmail(string $email): UserInterface
+    private function loadFromIdentifier(string $identifier): UserInterface
     {
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 254) {
+        if (strlen($identifier) < 3 || strlen($identifier) > 254) {
             $exception = new UserNotFoundException('Identifiants invalides.');
-            $exception->setUserIdentifier($email);
+            $exception->setUserIdentifier($identifier);
             throw $exception;
         }
 
-        $account = $this->accounts->findAccountByEmail($email);
+        try {
+            $account = $this->accounts->findAccountByEmailOrUsername($identifier);
+        } catch (\InvalidArgumentException $e) {
+            $exception = new UserNotFoundException('Identifiants invalides.');
+            $exception->setUserIdentifier($identifier);
+            throw $exception;
+        }
 
         if ($account === null
             || ($account['account_type'] ?? null) !== 'ADMINISTRATOR'
             || ($account['status'] ?? null) !== 'ACTIVE'
-            || !(bool) ($account['email_verified'] ?? false)
             || !is_string($account['password_hash'] ?? null)
             || $account['password_hash'] === ''
         ) {
             $exception = new UserNotFoundException('Identifiants invalides.');
-            $exception->setUserIdentifier($email);
+            $exception->setUserIdentifier($identifier);
             throw $exception;
+        }
+
+        // Compte existant mais e-mail pas encore validé : message explicite
+        // (le code à 6 chiffres a été envoyé par e-mail à l'inscription).
+        if (!(bool) ($account['email_verified'] ?? false)) {
+            throw new CustomUserMessageAuthenticationException(
+                'Ce compte existe mais n\'est pas encore validé : saisissez le code à 6 chiffres envoyé par e-mail à l\'inscription (valable 10 minutes, usage unique).'
+            );
         }
 
         return new AdministratorUser(

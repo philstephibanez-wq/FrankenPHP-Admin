@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Command\SetupIdentityCommand;
 use App\Command\SetupMailingCommand;
 use App\Message\SendTransactionalEmail;
 use App\MessageHandler\SendTransactionalEmailHandler;
+use App\Service\EmailCodeService;
 use App\Service\EmailVerificationService;
 use App\Service\MailDeliveryStore;
 use App\Service\MailQueueService;
@@ -19,6 +21,9 @@ use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
+use Symfony\Bridge\Twig\Extension\TranslationExtension;
+use Symfony\Component\Translation\Loader\YamlFileLoader;
+use Symfony\Component\Translation\Translator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -40,6 +45,11 @@ $setup = new SetupMailingCommand($connection);
 assertMailingDatabase(
     $setup->run(new ArrayInput([]), new BufferedOutput()) === 0,
     'Mailing schema setup must complete.',
+);
+$identitySetup = new SetupIdentityCommand($connection);
+assertMailingDatabase(
+    $identitySetup->run(new ArrayInput([]), new BufferedOutput()) === 0,
+    'Identity schema setup must complete.',
 );
 
 $deliveries = new MailDeliveryStore($connection);
@@ -66,32 +76,21 @@ $bus = new class implements MessageBusInterface {
 };
 
 $mailQueue = new MailQueueService($deliveries, $bus);
-$routes = new RouteCollection();
-$routes->add('admin_email_verify', new Route('/email/verify/{token}'));
-$context = new RequestContext();
-$context->setHost('admin.example.test');
-$context->setScheme('https');
-$context->setHttpsPort(443);
-$urlGenerator = new UrlGenerator($routes, $context);
-
-$verification = new EmailVerificationService($connection, $mailQueue, $urlGenerator);
+$codes = new EmailCodeService($connection, new Mailer(new NullTransport()), 'no-reply@example.test', 'FrankenPHP Admin', 'main');
+$verification = new EmailVerificationService($mailQueue, $codes);
 $verification->requestVerification('account-123', 'admin@example.test');
 $message = $bus->messages[0] ?? null;
 assertMailingDatabase($message instanceof SendTransactionalEmail, 'Verification must dispatch a typed mail message.');
-
-$path = parse_url((string) ($message->context['verify_url'] ?? ''), PHP_URL_PATH);
-assertMailingDatabase(is_string($path), 'Verification URL must be absolute.');
 assertMailingDatabase(
-    preg_match('~/email/verify/([a-f0-9]{64})$~D', $path, $matches) === 1,
-    'Verification URL must contain a 256-bit hexadecimal token.',
+    preg_match('/^[0-9]{6}$/', (string) ($message->context['code'] ?? '')) === 1,
+    'Verification must carry a 6-digit code, not a link.',
 );
-$token = $matches[1];
+$code = (string) $message->context['code'];
 $storedHash = (string) $connection->fetchOne(
-    'SELECT token_hash FROM admin_email_verifications WHERE subject_id = ?',
-    ['account-123'],
+    'SELECT code_hash FROM fpa_email_codes WHERE purpose = ? AND subject_id = ?',
+    ['email_verification', 'account-123'],
 );
-assertMailingDatabase($storedHash === hash('sha256', $token), 'Only the token hash may be persisted.');
-assertMailingDatabase($verification->isPending($token), 'A newly issued verification token must be pending.');
+assertMailingDatabase($storedHash !== '' && $storedHash !== $code && password_verify($code, $storedHash), 'Only the code hash may be persisted.');
 $rateLimited = false;
 try {
     $verification->requestVerification('account-123', 'admin@example.test');
@@ -99,17 +98,22 @@ try {
     $rateLimited = true;
 }
 assertMailingDatabase($rateLimited, 'Verification requests must be rate-limited per account.');
-assertMailingDatabase($verification->verify($token), 'A valid token must be consumable.');
-assertMailingDatabase(!$verification->verify($token), 'A verification token must be single-use.');
-assertMailingDatabase(
-    $verification->isVerified('account-123', 'admin@example.test'),
-    'The verified account/email pair must be queryable.',
-);
+assertMailingDatabase($verification->verifyCode('account-123', 'admin@example.test', $code), 'A valid code must be consumable.');
+assertMailingDatabase(!$verification->verifyCode('account-123', 'admin@example.test', $code), 'A verification code must be single-use.');
 
+$translator = new Translator('fr_FR');
+$translator->addLoader('yaml', new YamlFileLoader());
+foreach (glob(dirname(__DIR__, 2) . '/translations/messages+intl-icu.*.yaml') as $translationFile) {
+    $translator->addResource('yaml', $translationFile, substr(basename($translationFile), 18, 5), 'messages+intl-icu');
+}
+$translator->addResource('yaml', dirname(__DIR__, 2) . '/translations/messages+intl-icu.fr_FR.yaml', 'fr_FR', 'messages');
 $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 2) . '/templates'));
+$twig->addExtension(new TranslationExtension($translator));
 foreach ([
-    ['emails/email_verification.html.twig', ['verify_url' => 'https://admin.example.test/email/verify/token', 'expires_minutes' => 30]],
-    ['emails/email_verification.text.twig', ['verify_url' => 'https://admin.example.test/email/verify/token', 'expires_minutes' => 30]],
+    ['emails/email_verification.html.twig', ['code' => '123456', 'expires_minutes' => 10, 'locale' => 'fr_FR']],
+    ['emails/email_verification.text.twig', ['code' => '123456', 'expires_minutes' => 10, 'locale' => 'fr_FR']],
+    ['emails/security_code.html.twig', ['code' => '123456', 'expires_minutes' => 10, 'locale' => 'fr_FR', 'recipient' => 'admin@example.test', 'purpose_label' => 'double authentification']],
+    ['emails/security_code.text.twig', ['code' => '123456', 'expires_minutes' => 10, 'locale' => 'fr_FR', 'recipient' => 'admin@example.test', 'purpose_label' => 'double authentification']],
     ['emails/security_notification.html.twig', ['event' => 'Connexion', 'details' => 'Nouvelle connexion', 'occurred_at' => '2026-12-25T00:00:00+00:00']],
     ['emails/security_notification.text.twig', ['event' => 'Connexion', 'details' => 'Nouvelle connexion', 'occurred_at' => '2026-12-25T00:00:00+00:00']],
     ['emails/operation_failed.html.twig', ['site_id' => 'demo', 'operation_id' => 'op-123', 'summary' => 'Échec contrôlé', 'occurred_at' => '2026-12-25T00:00:00+00:00']],

@@ -1,0 +1,24 @@
+{% set loc = locale|default('fr_FR') %}
+
+{{ 'email.code.title'|trans({}, 'messages', loc) }}
+
+
+
+{{ 'email.code.body'|trans({'purpose': purpose_label|default('')}, 'messages', loc) }}
+
+
+
+{{ code }}
+
+
+
+{{ 'email.code.expiry'|trans({'minutes': expires_minutes}, 'messages', loc) }}
+
+{{ 'email.code.ignore'|trans({}, 'messages', loc) }}
+
+
+
+--
+
+FrankenPHP Admin — {{ 'email.footer.auto'|trans({}, 'messages', loc) }}
+

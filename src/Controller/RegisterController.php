@@ -41,7 +41,7 @@ final readonly class RegisterController
     #[Route('/register', name: 'admin_signup', methods: ['POST'])]
     public function register(Request $request): Response
     {
-        if ($this->accounts->hasAdministrator()) {
+        if ($this->accounts->hasAdministrator() || $this->accounts->hasPendingAdministrator()) {
             return new RedirectResponse($this->urlGenerator->generate('admin_login'));
         }
 
@@ -51,8 +51,10 @@ final readonly class RegisterController
         }
 
         $email = trim((string) $request->request->get('_email', ''));
+        $username = trim((string) $request->request->get('_username', ''));
         $password = (string) $request->request->get('_password', '');
-        $locale = $this->verifications->normalizeLocale((string) $request->request->get('_locale', 'fr_FR'));
+        // Locale choisie via le sélecteur de langue du header (session), plus de champ dédié.
+        $locale = $this->verifications->normalizeLocale($request->getLocale());
 
         try {
             if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 254) {
@@ -61,8 +63,14 @@ final readonly class RegisterController
             if (strlen($password) < 8) {
                 throw new InvalidArgumentException('Le mot de passe doit contenir au moins 8 caractères.');
             }
+            if (preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$/D', $username) !== 1) {
+                throw new InvalidArgumentException('Nom d\'utilisateur invalide (3 à 32 caractères : lettres, chiffres, « . », « _ », « - »).');
+            }
             if ($this->accounts->findAccountByEmail($email) !== null) {
                 throw new InvalidArgumentException('Un compte existe déjà pour cette adresse.');
+            }
+            if ($this->accounts->findAccountByUsername($username) !== null) {
+                throw new InvalidArgumentException('Ce nom d\'utilisateur est déjà utilisé.');
             }
 
             $accountId = $this->accounts->createAccount(
@@ -71,6 +79,8 @@ final readonly class RegisterController
                 $email,
                 false,
                 null,
+                [],
+                $username,
             );
             $this->accounts->setPasswordHash(
                 $accountId,

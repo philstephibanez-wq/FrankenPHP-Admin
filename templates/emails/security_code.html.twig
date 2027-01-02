@@ -1,0 +1,18 @@
+{% extends 'emails/layout.html.twig' %}
+
+{% set loc = locale|default('fr_FR') %}
+
+{% block content %}
+
+    <h1>{{ 'email.code.title'|trans({}, 'messages', loc) }}</h1>
+
+    <p>{{ 'email.code.body'|trans({'purpose': purpose_label|default('')}, 'messages', loc) }}</p>
+
+    <p style="text-align:center; margin:26px 0;"><span style="display:inline-block;font-size:30px;font-weight:800;letter-spacing:10px;background:rgba(113,7,130,.12);border:2px solid #710782;border-radius:12px;padding:14px 26px;color:#710782;">{{ code }}</span></p>
+
+    <p class="muted" style="text-align:center;">{{ 'email.code.expiry'|trans({'minutes': expires_minutes}, 'messages', loc) }}</p>
+
+    <p class="muted">{{ 'email.code.ignore'|trans({}, 'messages', loc) }}</p>
+
+{% endblock %}
+

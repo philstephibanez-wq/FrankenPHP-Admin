@@ -1,31 +1,88 @@
 {% extends 'base.html.twig' %}
 
+
+
 {% block title %}{{ 'verify.sent.title'|trans }} · FrankenPHP Admin{% endblock %}
 
+
+
 {% block body %}
+
 <style>
+
     .sent-wrap { max-width: 470px; margin: 48px auto; padding: 0 16px; }
+
     .sent-panel { background: rgba(18, 28, 46, .94); border: 1px solid rgba(148, 163, 184, .17); border-radius: 14px; padding: 28px; }
+
     .sent-panel h1 { margin: 0 0 10px; font-size: 22px; color: #f3f6fb; }
+
     .sent-panel p { color: #b9c6d8; font-size: 14px; line-height: 1.55; margin: 0; }
+
     .sent-panel .mail { color: #e3d5f5; font-weight: 700; word-break: break-all; }
+
     .alert { border-radius: 9px; padding: 11px 14px; font-size: 13.5px; margin: 16px 0 0; }
+
     .alert-err { background: rgba(200, 40, 50, .16); color: #ff9aa2; border: 1px solid rgba(200, 40, 50, .45); }
+
+    .code-form { display: grid; gap: 12px; margin-top: 20px; }
+
+    .code-form label { font-size: 13px; font-weight: 700; color: #b9c6d8; }
+
+    .code-form input { width: 100%; background: rgba(255,255,255,.06); border: 1px solid rgba(148,163,184,.25); color: #f3f6fb; border-radius: 9px; padding: 13px 15px; font-size: 22px; letter-spacing: 8px; text-align: center; outline: none; font-family: inherit; }
+
+    .code-form input:focus { border-color: #65a5ff; }
+
+    .btn-login { background: #710782; color: #f3ecfa; border: 0; border-radius: 9px; padding: 13px 20px; font-weight: 800; font-size: 15px; cursor: pointer; }
+
+    .btn-login:hover { filter: brightness(1.1); }
+
     .btn-secondary { margin-top: 20px; background: none; border: 1px solid rgba(148, 163, 184, .35); color: #c9d4e4; border-radius: 9px; padding: 10px 18px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+
     .btn-secondary:hover { border-color: #710782; color: #fff; }
+
     .resend-row { margin-top: 18px; text-align: center; }
+
 </style>
+
 <div class="sent-wrap">
+
     <div class="sent-panel">
+
         <h1>{{ 'verify.sent.title'|trans }}</h1>
-        <p>{{ 'verify.sent.body'|trans }} <span class="mail">{{ email }}</span>. Cliquez sur le lien reçu pour activer votre compte (valable 30 minutes).</p>
+
+        <p>{{ 'verify.sent.body'|trans }} <span class="mail">{{ email }}</span>. {{ 'verify.sent.hint'|trans }}</p>
+
+        {% if code_error %}<p class="alert alert-err">{{ code_error|trans }}</p>{% endif %}
+
         {% if resend_error %}<p class="alert alert-err">{{ resend_error }}</p>{% endif %}
+
+        <form method="post" action="{{ path('admin_email_verify') }}" class="code-form" autocomplete="off">
+
+            <input type="hidden" name="_csrf_token" value="{{ code_csrf }}">
+
+            <label for="verify-code">{{ 'verify.sent.code_label'|trans }}</label>
+
+            <input id="verify-code" type="text" name="_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000">
+
+            <button type="submit" class="btn-login">{{ 'verify.sent.submit'|trans }}</button>
+
+        </form>
+
         <div class="resend-row">
+
             <form method="post" action="{{ path('admin_verify_email_resend') }}">
+
                 <input type="hidden" name="_csrf_token" value="{{ resend_csrf }}">
+
                 <button type="submit" class="btn-secondary">{{ 'verify.sent.resend'|trans }}</button>
+
             </form>
+
         </div>
+
     </div>
+
 </div>
+
 {% endblock %}
+

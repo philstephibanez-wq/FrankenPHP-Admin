@@ -80,14 +80,17 @@ document.addEventListener('DOMContentLoaded', function () {
                 <p class="notice">{{ error }}</p>
             {% endif %}
 
-            {% if has_admin %}
+            {% if has_admin or has_pending_admin %}
             <section class="login-section" aria-labelledby="password-login-title">
+                {% if has_pending_admin and not has_admin %}
+                    <p style="border:1px solid #65a5ff;background:rgba(101,165,255,.12);color:#bcd7ff;padding:10px 14px;border-radius:8px;font-size:12.5px;">Un compte administrateur existe mais <strong>n'est pas encore validé</strong> : vérifiez votre e-mail (code à 6 chiffres, valable 10 minutes).<br><a href="{{ path('admin_verify_email_sent') }}" class="btn-login" style="display:inline-block;margin-top:10px;padding:11px 20px;font-size:14px;text-decoration:none;">Saisir le code reçu par e-mail</a></p>
+                {% endif %}
                 <h3 class="section-heading" id="password-login-title">Connexion par identifiant et mot de passe</h3>
                 <form method="post" action="{{ path('admin_login') }}" class="password-form" autocomplete="off">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
                     <div class="field">
-                        <label for="login-username">Adresse e-mail</label>
-                        <input id="login-username" type="email" name="_username" required autocomplete="username" placeholder="admin@example.test">
+                        <label for="login-username">Nom d'utilisateur ou e-mail</label>
+                        <input id="login-username" type="text" name="_username" required autocomplete="username" placeholder="admin ou admin@example.test">
                     </div>
                     <div class="field">
                         <label for="login-password">Mot de passe</label>
@@ -104,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <button type="submit" class="btn-login">Se connecter</button>
                 </form>
             </section>
-            {% else %}
+            {% elseif not has_pending_admin %}
             <section class="login-section" id="signup" aria-labelledby="signup-title">
                 <h3 class="section-heading" id="signup-title">Premier démarrage — créer le compte administrateur</h3>
                 {% if registered %}
@@ -116,14 +119,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 <form method="post" action="{{ path('admin_signup') }}" class="password-form" autocomplete="off">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('admin_signup') }}">
                     <div class="field">
-                        <label for="signup-email">Adresse e-mail</label>
-                        <input id="signup-email" type="email" name="_email" required autocomplete="username" placeholder="admin@example.test">
+                        <label for="signup-username">Nom d'utilisateur (3 à 32 caractères)</label>
+                        <input id="signup-username" type="text" name="_username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}" autocomplete="username" placeholder="admin" title="Lettres, chiffres, . _ - (3 à 32 caractères)">
                     </div>
                     <div class="field">
-                        <label for="signup-locale">Langue du lien de confirmation</label>
-                        <select id="signup-locale" name="_locale" style="width:100%;background:#0d1626;border:1px solid rgba(148,163,184,.25);border-radius:9px;padding:11px 12px;color:#f3f6fb;">
-                            {% for loc in locales %}<option value="{{ loc }}"{% if loc == app.request.locale %} selected{% endif %}>{{ loc }}</option>{% endfor %}
-                        </select>
+                        <label for="signup-email">Adresse e-mail</label>
+                        <input id="signup-email" type="email" name="_email" required autocomplete="email" placeholder="admin@example.test">
                     </div>
                     <div class="field">
                         <label for="signup-password">Mot de passe (8 caractères min.)</label>

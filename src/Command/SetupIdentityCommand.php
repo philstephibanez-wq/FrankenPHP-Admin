@@ -39,6 +39,13 @@ final class SetupIdentityCommand extends Command
             $this->connection->executeStatement("ALTER TABLE fpa_identity_accounts ADD roles VARCHAR(255) NOT NULL DEFAULT '[\"ROLE_ADMIN\"]'");
         }
 
+        if ($schema->tablesExist(['fpa_identity_accounts'])
+            && !isset($schema->listTableColumns('fpa_identity_accounts')['username'])
+        ) {
+            $this->connection->executeStatement('ALTER TABLE fpa_identity_accounts ADD username VARCHAR(64) DEFAULT NULL');
+            $this->connection->executeStatement('CREATE UNIQUE INDEX IF NOT EXISTS uniq_fpa_identity_accounts_username ON fpa_identity_accounts (username)');
+        }
+
         if (!$schema->tablesExist(['fpa_identity_accounts'])) {
             $accounts = new Table('fpa_identity_accounts');
             $accounts->addColumn('id', 'string', ['length' => 32]);
@@ -47,12 +54,14 @@ final class SetupIdentityCommand extends Command
             $accounts->addColumn('email', 'string', ['length' => 254, 'notnull' => false]);
             $accounts->addColumn('email_verified', 'boolean', ['default' => false]);
             $accounts->addColumn('display_name', 'string', ['length' => 200, 'notnull' => false]);
+            $accounts->addColumn('username', 'string', ['length' => 64, 'notnull' => false]);
             $accounts->addColumn('password_hash', 'string', ['length' => 255, 'notnull' => false]);
             $accounts->addColumn('roles', 'string', ['length' => 255, 'default' => '["ROLE_ADMIN"]']);
             $accounts->addColumn('created_at', 'string', ['length' => 40]);
             $accounts->addColumn('updated_at', 'string', ['length' => 40]);
             $accounts->setPrimaryKey(['id']);
             $accounts->addIndex(['account_type', 'status'], 'idx_fpa_identity_type_status');
+            $accounts->addUniqueIndex(['username'], 'uniq_fpa_identity_accounts_username');
             $schema->createTable($accounts);
         }
 

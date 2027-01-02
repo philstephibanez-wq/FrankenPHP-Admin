@@ -13,7 +13,7 @@ use RuntimeException;
 
 final class IdentityAccountStore
 {
-    private const ACCOUNT_COLUMNS = 'id, account_type, status, email, email_verified, display_name, roles, password_hash, created_at, updated_at';
+    private const ACCOUNT_COLUMNS = 'id, account_type, status, email, email_verified, username, display_name, roles, password_hash, created_at, updated_at';
 
     public function __construct(private readonly Connection $connection)
     {
@@ -29,6 +29,7 @@ final class IdentityAccountStore
         bool $emailVerified = false,
         ?string $displayName = null,
         array $roles = [],
+        ?string $username = null,
     ): string {
         if ($email !== null && (strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
             throw new InvalidArgumentException('Adresse e-mail de compte invalide.');
@@ -42,6 +43,16 @@ final class IdentityAccountStore
             throw new InvalidArgumentException('Nom affiché de compte invalide.');
         }
 
+        if ($username !== null) {
+            $username = trim($username);
+            if (preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$/D', $username) !== 1) {
+                throw new InvalidArgumentException('Nom d\'utilisateur invalide (3 à 32 caractères : lettres, chiffres, « . », « _ », « - »).');
+            }
+            if ($this->findAccountByUsername($username) !== null) {
+                throw new InvalidArgumentException('Ce nom d\'utilisateur est déjà utilisé.');
+            }
+        }
+
         $roles = $roles !== [] ? $roles : ($type === IdentityAccountType::ADMINISTRATOR ? ['ROLE_ADMIN'] : ['ROLE_USER']);
 
         $id = bin2hex(random_bytes(16));
@@ -53,6 +64,7 @@ final class IdentityAccountStore
             'status' => $status->value,
             'email' => $email,
             'email_verified' => $emailVerified,
+            'username' => $username,
             'display_name' => $displayName,
             'roles' => json_encode($roles),
             'created_at' => $now,
@@ -147,12 +159,48 @@ final class IdentityAccountStore
     }
 
     /**
+     * @return array<string, mixed>|null
+     */
+    public function findAccountByUsername(string $username): ?array
+    {
+        if (preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$/D', $username) !== 1) {
+            throw new InvalidArgumentException('Nom d\'utilisateur invalide.');
+        }
+
+        $row = $this->connection->fetchAssociative(
+            'SELECT '.self::ACCOUNT_COLUMNS.' FROM fpa_identity_accounts WHERE username = ?',
+            [$username],
+        );
+
+        return $row === false ? null : $row;
+    }
+
+    /**
+     * Recherche de connexion : l'identifiant peut être l'e-mail OU le nom d'utilisateur.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findAccountByEmailOrUsername(string $identifier): ?array
+    {
+        if (strlen($identifier) < 3 || strlen($identifier) > 254) {
+            throw new InvalidArgumentException('Identifiant de connexion invalide.');
+        }
+
+        $row = $this->connection->fetchAssociative(
+            'SELECT '.self::ACCOUNT_COLUMNS.' FROM fpa_identity_accounts WHERE email = ? OR username = ?',
+            [$identifier, $identifier],
+        );
+
+        return $row === false ? null : $row;
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     public function listAccounts(): array
     {
         return $this->connection->fetchAllAssociative(
-            'SELECT id, account_type, status, email, email_verified, display_name, roles, created_at, updated_at '
+            'SELECT id, account_type, status, email, email_verified, username, display_name, roles, created_at, updated_at '
             . 'FROM fpa_identity_accounts ORDER BY created_at ASC, id ASC',
         );
     }
@@ -235,6 +283,31 @@ final class IdentityAccountStore
             'SELECT 1 FROM fpa_identity_accounts WHERE account_type = ? AND status = ? AND email_verified = 1 LIMIT 1',
             ['ADMINISTRATOR', 'ACTIVE'],
         ) !== false;
+    }
+
+    /**
+     * Un compte admin existe mais son e-mail n'est pas encore validé.
+     */
+    public function hasPendingAdministrator(): bool
+    {
+        return $this->connection->fetchOne(
+            'SELECT 1 FROM fpa_identity_accounts WHERE account_type = ? AND status = ? AND (email_verified IS NULL OR NOT email_verified) LIMIT 1',
+            ['ADMINISTRATOR', 'ACTIVE'],
+        ) !== false;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findPendingAdministrator(): ?array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT '.self::ACCOUNT_COLUMNS.' FROM fpa_identity_accounts '
+            . 'WHERE account_type = ? AND status = ? AND (email_verified IS NULL OR NOT email_verified) ORDER BY created_at ASC LIMIT 1',
+            ['ADMINISTRATOR', 'ACTIVE'],
+        );
+
+        return $row === false ? null : $row;
     }
 
     /**

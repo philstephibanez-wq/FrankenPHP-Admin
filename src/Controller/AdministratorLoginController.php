@@ -6,10 +6,13 @@ namespace App\Controller;
 
 use App\Service\IdentityAccountStore;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Twig\Environment;
 
 final readonly class AdministratorLoginController
@@ -41,11 +44,17 @@ final readonly class AdministratorLoginController
     #[Route('/login/failed', name: 'admin_login_failed', methods: ['GET'])]
     public function failed(Request $request): Response
     {
-        return $this->renderLogin(
-            'La connexion a échoué ou ce compte ne dispose pas des droits administrateur.',
-            Response::HTTP_UNAUTHORIZED,
-            $request,
-        );
+        // Message explicite si le compte existe mais n'est pas validé (code e-mail),
+        // sinon message générique (anti-énumération).
+        $error = 'La connexion a échoué ou ce compte ne dispose pas des droits administrateur.';
+        $exception = $request->getSession()->get(SecurityRequestAttributes::AUTHENTICATION_ERROR);
+        if ($exception instanceof CustomUserMessageAuthenticationException) {
+            $error = $exception->getMessageKey();
+        } elseif (!$exception instanceof AuthenticationException && $exception !== null) {
+            $error = 'La connexion a échoué.';
+        }
+
+        return $this->renderLogin($error, Response::HTTP_UNAUTHORIZED, $request);
     }
 
     #[Route('/admin/login', name: 'admin_login_legacy', methods: ['GET'])]
@@ -65,6 +74,7 @@ final readonly class AdministratorLoginController
         return new Response($this->twig->render('security/admin_login.html.twig', [
             'google_enabled' => $this->googleEnabled,
             'has_admin' => $this->accounts->hasAdministrator(),
+            'has_pending_admin' => $this->accounts->hasPendingAdministrator(),
             'locales' => $this->enabledLocales,
             'registered' => $request->query->getBoolean('registered'),
             'signup_error' => (string) $request->query->get('signup_error', ''),

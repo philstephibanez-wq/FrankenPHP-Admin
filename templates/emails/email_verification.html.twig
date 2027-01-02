@@ -1,10 +1,18 @@
 {% extends 'emails/layout.html.twig' %}
+
 {% set loc = locale|default('fr_FR') %}
+
 {% block content %}
+
     <h1>{{ 'email.verify.title'|trans({}, 'messages', loc) }}</h1>
+
     <p>{{ 'email.verify.body'|trans({}, 'messages', loc) }}</p>
-    <p style="text-align:center;"><a class="button" href="{{ verify_url }}">{{ 'email.verify.cta'|trans({}, 'messages', loc) }}</a></p>
-    <span class="link-fallback">{{ verify_url }}</span>
-    <p class="muted">{{ 'email.verify.expiry'|trans({'%minutes%': expires_minutes}, 'messages', loc) }}</p>
+
+    <p style="text-align:center; margin:26px 0;"><span style="display:inline-block;font-size:30px;font-weight:800;letter-spacing:10px;background:rgba(113,7,130,.25);border:1px solid rgba(113,7,130,.55);border-radius:12px;padding:14px 26px;color:#f3ecfa;">{{ code }}</span></p>
+
+    <p class="muted" style="text-align:center;">{{ 'email.verify.expiry'|trans({'minutes': expires_minutes}, 'messages', loc) }}</p>
+
     <p class="muted">{{ 'email.verify.ignore'|trans({}, 'messages', loc) }}</p>
+
 {% endblock %}
+

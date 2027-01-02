@@ -18,6 +18,11 @@ final readonly class ApplicationPathResolver
     public function resolve(string $path): string
     {
         $path = trim($path);
+        // Les variables d'environnement .env ne résolvent pas les placeholders :
+        // "%kernel.project_dir%" y arrive en littéral, on l'expanse ici.
+        if (str_contains($path, '%kernel.project_dir%')) {
+            $path = str_replace('%kernel.project_dir%', $this->projectDir, $path);
+        }
         if ($path === '' || str_contains($path, chr(0))) {
             throw new InvalidArgumentException('Chemin applicatif vide ou invalide.');
         }

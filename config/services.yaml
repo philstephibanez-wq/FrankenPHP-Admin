@@ -8,7 +8,7 @@ parameters:
     personal_oidc_base_url_empty: ''
     admin_mfa_encryption_key_empty: ''
     turnstile_disabled: false
-    app_version_default: 'v0.1.0.F0a7'
+    app_version_default: 'v0.1.0.F0a8'
     mailer_from_address: 'no-reply@localhost'
     mailer_from_name: 'FrankenPHP Admin'
     mailer_transport: 'main'
@@ -26,11 +26,11 @@ services:
             $fromAddress: '%env(default:mailer_from_address:MAILER_FROM_ADDRESS)%'
             $fromName: '%env(default:mailer_from_name:MAILER_FROM_NAME)%'
             $transport: '%env(MAILER_TRANSPORT)%'
+            $logoPath: '%kernel.project_dir%/public/images/frankenphp-admin-logo.png'
 
     App\Service\EmailVerificationService:
         arguments:
             $enabledLocales: '%kernel.enabled_locales%'
-            $publicBaseUrl: '%env(FRANKENPHP_ADMIN_PUBLIC_URL)%'
 
     App\Log\SessionResetStreamHandler:
         arguments:

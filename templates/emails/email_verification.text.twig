@@ -1,13 +1,24 @@
 {% set loc = locale|default('fr_FR') %}
+
 {{ 'email.verify.title'|trans({}, 'messages', loc) }}
+
+
 
 {{ 'email.verify.body'|trans({}, 'messages', loc) }}
 
-{{ 'email.verify.cta'|trans({}, 'messages', loc) }} :
-{{ verify_url }}
 
-{{ 'email.verify.expiry'|trans({'%minutes%': expires_minutes}, 'messages', loc) }}
+
+{{ code }}
+
+
+
+{{ 'email.verify.expiry'|trans({'minutes': expires_minutes}, 'messages', loc) }}
+
 {{ 'email.verify.ignore'|trans({}, 'messages', loc) }}
 
+
+
 --
+
 FrankenPHP Admin — {{ 'email.footer.auto'|trans({}, 'messages', loc) }}
+
