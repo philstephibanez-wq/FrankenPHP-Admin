@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Command\SetupIdentityCommand;
+use App\Command\SetupMailingCommand;
 use App\Kernel;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,6 +22,8 @@ $environment = [
     'MAILER_FROM_ADDRESS' => 'noreply@example.test',
     'MAILER_FROM_NAME' => 'FrankenPHP Admin Tests',
     'MESSENGER_TRANSPORT_DSN' => 'sync://',
+    'MAILER_TRANSPORT' => 'main',
+    'MAILER_GMAIL_DSN' => 'null://null',
     'PERSONAL_OIDC_BASE_URL' => 'https://identity.example.test',
     'GOOGLE_OIDC_CLIENT_ID' => 'google-oidc-test-client',
     'GOOGLE_OIDC_CLIENT_SECRET' => 'google-oidc-test-client-secret-only-for-tests',
@@ -38,6 +44,12 @@ foreach ($environment as $name => $value) {
 $httpRequest = static function (string $method, string $path, array $parameters = []): Response {
     $kernel = new Kernel('test', true);
     $kernel->boot();
+
+    // BDD sqlite mémoire : schéma à chaque boot de kernel
+    $testContainer = $kernel->getContainer()->get('test.service_container');
+    $conn = $testContainer->get('doctrine.dbal.default_connection');
+    (new SetupIdentityCommand($conn))->run(new ArrayInput([]), new NullOutput());
+    (new SetupMailingCommand($conn))->run(new ArrayInput([]), new NullOutput());
 
     $server = [
         'HTTP_HOST' => 'identity.example.test',
@@ -92,12 +104,8 @@ if ($legacyFailure->headers->get('Location') !== '/login/failed') {
     throw new RuntimeException('GET /admin/login/failed doit rediriger vers /login/failed.');
 }
 
-$dashboard = $httpRequest('GET', '/');
-$expectStatus('GET / anonyme', $dashboard, [
-    Response::HTTP_FOUND,
-    Response::HTTP_UNAUTHORIZED,
-    Response::HTTP_FORBIDDEN,
-]);
+$home = $httpRequest('GET', '/');
+$expectStatus('GET / (accueil public)', $home, [Response::HTTP_OK]);
 
 $mfaChallenge = $httpRequest('GET', '/admin/mfa/challenge');
 $expectStatus('GET /admin/mfa/challenge anonyme', $mfaChallenge, [

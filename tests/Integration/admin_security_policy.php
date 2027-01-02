@@ -28,13 +28,18 @@ if (($security['providers']['administrator_provider']['id'] ?? null) !== 'App\Se
 $expectedAccessControl = [
     ['path' => '^/identity/personal/google/(start|callback)$', 'roles' => 'PUBLIC_ACCESS'],
     ['path' => '^/identity/personal/logout$', 'roles' => 'PUBLIC_ACCESS'],
+    ['path' => '^/$', 'roles' => 'PUBLIC_ACCESS'],
+    ['path' => '^/register$', 'roles' => 'PUBLIC_ACCESS'],
+    ['path' => '^/verify-email', 'roles' => 'PUBLIC_ACCESS'],
     ['path' => '^/login(?:/failed)?$', 'roles' => 'PUBLIC_ACCESS'],
     ['path' => '^/admin/login(?:/failed)?$', 'roles' => 'PUBLIC_ACCESS'],
     ['path' => '^/login/oidc/start$', 'roles' => 'PUBLIC_ACCESS'],
     ['path' => '^/oidc/callback$', 'roles' => 'PUBLIC_ACCESS'],
+    ['path' => '^/api/', 'roles' => 'ROLE_API'],
     ['path' => '^/admin/mfa/', 'roles' => 'ROLE_ADMIN_PRE_MFA'],
     ['path' => '^/admin/logout$', 'roles' => 'ROLE_ADMIN_PRE_MFA'],
-    ['path' => '^/', 'roles' => 'ROLE_ADMIN'],
+    ['path' => '^/admin/users', 'roles' => 'ROLE_ADMIN'],
+    ['path' => '^/admin', 'roles' => 'ROLE_ADMIN'],
 ];
 
 if ($accessControl !== $expectedAccessControl) {

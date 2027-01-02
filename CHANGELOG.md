@@ -6,6 +6,17 @@ Le format de version suit la convention plateforme adaptée à ce projet :
 release, suffixe `a` = alpha, `rc` = release candidate, vide = stable).
 Voir `docs/VERSIONING.md`.
 
+## v0.1.0.F0a9 — 2027-01-02 (alpha)
+
+### test(integration) — réparation des 4 scripts d'intégration HTTP/BDD (workflow signin/signup/MFA à nouveau couvert)
+- `admin_http_security.php` / `admin_http_mfa_lifecycle.php` : schéma sqlite mémoire initialisé à chaque boot kernel (`SetupIdentityCommand` + `SetupMailingCommand`), env de test complétés (`MAILER_TRANSPORT`, `MAILER_GMAIL_DSN`), accueil `/` attendu public (200).
+- `admin_security_policy.php` : `access_control` attendu à jour (register, verify-email, api, admin/users).
+- `identity_database.php` : 4e argument (UserPasswordHasher) du constructeur `ProvisionAdministratorCommand`.
+- Résultat : 13/13 scripts `tests/Integration` PASS, 157 tests PHPUnit OK.
+
+### chore(security) — firewall principal en `lazy: true`
+- `config/packages/security.yaml` : le firewall `main` démarre la session/le token uniquement si nécessaire.
+
 ## v0.1.0.F0a6 — 2026-01-01 (alpha)
 
 ### feat(auth) — vérification d'inscription par lien signé + locale choisie (plus de code 6 chiffres pour le signup)

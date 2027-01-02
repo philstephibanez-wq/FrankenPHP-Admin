@@ -41,7 +41,12 @@ assertIdentityDatabase(
 
 $store = new IdentityAccountStore($connection);
 
-$provision = new ProvisionAdministratorCommand($store, $connection, new SecurityAuditLogger($connection));
+$passwordHasher = new Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher(
+    new Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory([
+        Symfony\Component\Security\Core\User\UserInterface::class => ['algorithm' => 'auto'],
+    ])
+);
+$provision = new ProvisionAdministratorCommand($store, $connection, new SecurityAuditLogger($connection), $passwordHasher);
 $provisionInput = new ArrayInput([
     '--email' => 'admin@example.test',
     '--google-sub' => 'google-admin-sub-001',

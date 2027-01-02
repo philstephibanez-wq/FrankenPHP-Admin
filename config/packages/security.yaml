@@ -11,6 +11,7 @@ security:
 
     firewalls:
         main:
+            lazy: true
             entry_point: App\Security\LoginEntryPoint
             provider: administrator_provider
             oidc_login:

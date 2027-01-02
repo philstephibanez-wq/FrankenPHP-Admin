@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Command\SetupIdentityCommand;
+use App\Command\SetupMailingCommand;
 use App\Identity\Provider\ExternalIdentity;
 use App\Security\AdministratorMfaService;
 use App\Security\AdministratorUser;
@@ -28,6 +29,8 @@ $environment = [
     'MAILER_FROM_ADDRESS' => 'noreply@example.test',
     'MAILER_FROM_NAME' => 'FrankenPHP Admin Tests',
     'MESSENGER_TRANSPORT_DSN' => 'sync://',
+    'MAILER_TRANSPORT' => 'main',
+    'MAILER_GMAIL_DSN' => 'null://null',
     'PERSONAL_OIDC_BASE_URL' => 'https://identity.example.test',
     'GOOGLE_OIDC_CLIENT_ID' => 'google-oidc-test-client',
     'GOOGLE_OIDC_CLIENT_SECRET' => 'google-oidc-test-client-secret-only-for-tests',
@@ -50,6 +53,7 @@ try {
     if ($setup->run(new ArrayInput([]), new NullOutput()) !== 0) {
         throw new RuntimeException('Initialisation du schéma Identity/MFA impossible.');
     }
+    (new SetupMailingCommand($connection))->run(new ArrayInput([]), new NullOutput());
 
     $accountId = (new IdentityAccountStore($connection))->createAccount(
         App\Identity\IdentityAccountType::ADMINISTRATOR,
