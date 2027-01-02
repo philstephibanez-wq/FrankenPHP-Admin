@@ -6,9 +6,7 @@ namespace App\MessageHandler;
 
 use App\Message\SendTransactionalEmail;
 use App\Service\MailDeliveryStore;
-use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mailer\Transport\TransportNameStamp;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -55,12 +53,12 @@ final class SendTransactionalEmailHandler
                 $email->embed(fopen($this->logoPath, 'rb'), 'frankenphp-admin-logo', 'image/png');
             }
 
-            $envelope = Envelope::create($email);
-            if ($this->transport !== '' && $this->transport !== 'main') {
-                $email->getHeaders()->addTextHeader('X-Transport', $this->transport);
-                $envelope = $envelope->with(new TransportNameStamp($this->transport));
+            $transport = getenv('MAILER_TRANSPORT') ?: $this->transport;
+            if ($transport !== '' && $transport !== 'main') {
+                // Symfony 8 : l'en-tête X-Transport route le message vers le transport nommé
+                $email->getHeaders()->addTextHeader('X-Transport', $transport);
             }
-            $this->mailer->send($email, $envelope);
+            $this->mailer->send($email);
             $this->deliveries->markSent($message->deliveryId);
         } catch (Throwable $exception) {
             // Do not persist transport exception text: it can contain host or credential data.

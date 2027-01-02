@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app.request.locale|slice(0,2) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}FrankenPHP Admin{% endblock %}</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap.min.css') }}">
 
     <style>
         :root {
@@ -42,6 +43,10 @@
         .app-header .app-search input { width: min(100%, 460px); background: rgba(255,255,255,.55); border: 1px solid rgba(74,53,102,.25); color: #241a33; border-radius: 20px; padding: 7px 16px; font-size: 13px; outline: none; }
         .app-header .app-search input::placeholder { color: #6b5a86; }
         .app-header .app-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+        #lang-menu.dropdown-menu { background: #141e28; border: 1px solid #293745; }
+        #lang-menu .dropdown-item { color: #eff4fa; }
+        #lang-menu .dropdown-item:hover, #lang-menu .dropdown-item:focus { background: #710782; color: #fff; }
+        #lang-menu .dropdown-item.active { background: #710782; }
         .badge { display: inline-block; background: rgba(255,255,255,.5); color: #241a33; border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
         .badge.env-dev { background: #4a3566; color: #e9defc; }
         .badge.env-prod { background: #6d2f4f; color: #ffd9e8; }
@@ -170,7 +175,18 @@
         </div>
         <div class="app-actions">
             <span class="badge">Session</span>
-            <button class="lang" type="button"><svg width="14" height="10" viewBox="0 0 14 10" style="border-radius:2px;"><rect width="14" height="10" fill="#fff"/><rect width="4.67" height="10" fill="#002654"/><rect x="9.33" width="4.67" height="10" fill="#CE1126"/></svg> Français</button>
+            <form method="post" action="{{ path('app_set_locale', {locale: 'fr_FR'}) }}" id="lang-form" class="dropdown" style="margin:0;">
+                <input type="hidden" name="redirect" value="{{ app.request.requestUri }}">
+                <button class="btn btn-sm btn-outline-light dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'nav.locale'|trans }}">
+                    <span id="lang-current-flag">{{ app.request.locale|slice(3,2)|flag_svg }}</span>
+                    <span id="lang-current-label">{{ app.request.locale|slice(0,2)|upper }}</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" id="lang-menu" style="max-height:320px;overflow-y:auto;">
+                    {% for loc in locales|sort %}
+                    <li><button type="submit" name="locale" value="{{ loc }}" class="dropdown-item d-flex align-items-center gap-2{% if loc == app.request.locale %} active{% endif %}" data-locale="{{ loc }}"><span>{{ loc|slice(3,2)|flag_svg }}</span><span>{{ loc|slice(0,2)|upper }} · {{ loc }}</span></button></li>
+                    {% endfor %}
+                </ul>
+            </form>
             {% set u = app.user %}
             <span class="user-chip" title="Compte administrateur">
                 <span class="avatar">{{ u ? (u.email|first|upper) : 'A' }}</span>
@@ -209,6 +225,21 @@
     </aside>
     <main>{% block body %}{% endblock %}</main>
 </div>
+    <script src="{{ asset('vendor/jquery.min.js') }}" defer></script>
+    <script src="{{ asset('vendor/bootstrap.bundle.min.js') }}" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var langForm = document.getElementById('lang-form');
+            if (!langForm) return;
+            document.querySelectorAll('#lang-menu .dropdown-item').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    langForm.action = langForm.action.replace(/\/locale\/[^/]+$/, '/locale/' + btn.dataset.locale);
+                    langForm.submit();
+                });
+            });
+        });
+    </script>
     <script src="/vendor/htmx/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous" defer></script> <!-- HTMX_LOCAL_ASSET_V1 -->
 </body>
 </html>

@@ -4,4 +4,4 @@ framework:
             main: '%env(MAILER_DSN)%'
             # Redirection Google (relay Gmail) — mêmes credentials que EZStudio :
             # MAILER_GMAIL_DSN="smtp://USER:PASS@smtp.gmail.com:587", MAILER_TRANSPORT="gmail"
-            gmail: '%env(default:MAILER_DSN:MAILER_GMAIL_DSN)%'
+            gmail: '%env(MAILER_GMAIL_DSN)%'

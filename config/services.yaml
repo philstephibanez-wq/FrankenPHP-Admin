@@ -1,15 +1,17 @@
 # yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 
 parameters:
+    env(FRANKENPHP_ADMIN_PUBLIC_URL): 'https://frankenphp-admin.local'
     turnstile_empty: ''
     identity_provider_empty: ''
     session_cookie_domain_empty: ''
     personal_oidc_base_url_empty: ''
     admin_mfa_encryption_key_empty: ''
     turnstile_disabled: false
-    app_version_default: 'v0.1.0.F0a6'
+    app_version_default: 'v0.1.0.F0a7'
     mailer_from_address: 'no-reply@localhost'
     mailer_from_name: 'FrankenPHP Admin'
+    mailer_transport: 'main'
 
 services:
     _defaults:
@@ -23,11 +25,12 @@ services:
         arguments:
             $fromAddress: '%env(default:mailer_from_address:MAILER_FROM_ADDRESS)%'
             $fromName: '%env(default:mailer_from_name:MAILER_FROM_NAME)%'
-            $transport: '%env(default:main:MAILER_TRANSPORT)%'
+            $transport: '%env(MAILER_TRANSPORT)%'
 
     App\Service\EmailVerificationService:
         arguments:
             $enabledLocales: '%kernel.enabled_locales%'
+            $publicBaseUrl: '%env(FRANKENPHP_ADMIN_PUBLIC_URL)%'
 
     App\Log\SessionResetStreamHandler:
         arguments:
@@ -53,13 +56,17 @@ services:
         arguments:
             $fromAddress: '%env(MAILER_FROM_ADDRESS)%'
             $fromName: '%env(MAILER_FROM_NAME)%'
-            $transport: '%env(default:main:MAILER_TRANSPORT)%'
+            $transport: '%env(MAILER_TRANSPORT)%'
             $logoPath: '%kernel.project_dir%/public/images/frankenphp-admin-logo.png'
 
     App\Controller\EmailVerificationController:
         arguments:
             $enabledLocales: '%kernel.enabled_locales%'
 
+
+    App\Controller\LocaleController:
+        arguments:
+            $enabledLocales: '%kernel.enabled_locales%'
 
     App\Controller\AdministratorLoginController:
         arguments:

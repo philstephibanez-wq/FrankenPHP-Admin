@@ -30,6 +30,7 @@ final class EmailVerificationService
         private readonly ?TranslatorInterface $translator = null,
         private readonly array $enabledLocales = [],
         private readonly string $defaultLocale = 'fr_FR',
+        private readonly string $publicBaseUrl = 'https://frankenphp-admin.local',
     ) {
     }
 
@@ -87,11 +88,8 @@ final class EmailVerificationService
                 'verified_at' => null,
             ]);
 
-            $url = $this->urlGenerator->generate(
-                'admin_email_verify',
-                ['token' => $token, 'locale' => $locale],
-                UrlGeneratorInterface::ABSOLUTE_URL,
-            );
+            $path = $this->urlGenerator->generate('admin_email_verify', ['token' => $token, 'locale' => $locale]);
+            $url = rtrim($this->publicBaseUrl, '/') . $path;
             $subject = $this->translator !== null
                 ? $this->translator->trans('email.verify.subject', [], 'messages', $locale)
                 : 'FrankenPHP Admin — confirmez votre adresse e-mail';

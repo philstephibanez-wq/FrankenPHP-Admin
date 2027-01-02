@@ -61,19 +61,8 @@ final readonly class RegisterController
             if (strlen($password) < 8) {
                 throw new InvalidArgumentException('Le mot de passe doit contenir au moins 8 caractères.');
             }
-            $existing = $this->accounts->findAccountByEmail($email);
-            if ($existing !== null) {
-                if ((int) ($existing['email_verified'] ?? 0) === 1) {
-                    throw new InvalidArgumentException('Un compte existe déjà pour cette adresse.');
-                }
-                // Compte créé mais jamais vérifié (e-mail non reçu) : on propose de renvoyer le lien
-                EmailVerificationController::setPendingSignup($request->getSession(), (string) $existing['id'], $email, $locale);
-                $this->audit->record((string) $existing['id'], 'admin.identity.self_registered', [
-                    'result' => 'pending_email_verification_resend_offered',
-                    'locale' => $locale,
-                ]);
-
-                return new RedirectResponse($this->urlGenerator->generate('admin_verify_email_sent'));
+            if ($this->accounts->findAccountByEmail($email) !== null) {
+                throw new InvalidArgumentException('Un compte existe déjà pour cette adresse.');
             }
 
             $accountId = $this->accounts->createAccount(

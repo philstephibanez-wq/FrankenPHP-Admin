@@ -2,6 +2,7 @@
 twig:
     file_name_pattern: '*.twig'
     globals:
+        locales: '%kernel.enabled_locales%'
         turnstile_enabled: '%env(bool:default:turnstile_disabled:TURNSTILE_ENABLED)%'
         turnstile_site_key: '%env(default:turnstile_empty:TURNSTILE_SITE_KEY)%'
         app_version: '%env(default:app_version_default:APP_VERSION)%'
